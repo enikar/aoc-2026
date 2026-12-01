@@ -25,9 +25,9 @@ main :: IO ()
 main = do
   datas <- getDatas "day1.txt"
   let assocs = IM.toList (IM.fromListWith (+) (map (,1::Int) datas))
-      ascending = sortOn snd assocs
+      ascending = map fst (sortOn snd assocs)
   printSolution "Part1" (partx (reverse ascending))
   printSolution "Part2" (partx ascending)
 
-partx :: [(Int,Int)] -> Int
-partx = product . take 3 . map fst
+partx :: [Int] -> Int
+partx = product . take 3

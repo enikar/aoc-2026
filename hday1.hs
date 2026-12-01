@@ -6,7 +6,6 @@ import System.IO (readFile')
 import Data.Maybe (fromMaybe)
 import Text.Read (readMaybe)
 import Data.List (sortOn)
-import Data.Ord (Down(..))
 import Data.IntMap.Strict qualified as IM
 
 
@@ -26,9 +25,8 @@ main :: IO ()
 main = do
   datas <- getDatas "day1.txt"
   let assocs = IM.toList (IM.fromListWith (+) (map (,1::Int) datas))
-      descending = sortOn (Down . snd) assocs
       ascending = sortOn snd assocs
-  printSolution "Part1" (partx descending)
+  printSolution "Part1" (partx (reverse ascending))
   printSolution "Part2" (partx ascending)
 
 partx :: [(Int,Int)] -> Int

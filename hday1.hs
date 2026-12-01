@@ -1,6 +1,5 @@
 -- AoC 2026, day 1
 
-
 {-# LANGUAGE ImportQualifiedPost #-}
 
 import System.IO (readFile')
@@ -29,8 +28,8 @@ main = do
   let assocs = IM.toList (IM.fromListWith (+) (map (,1::Int) datas))
       descending = sortOn (Down . snd) assocs
       ascending = sortOn snd assocs
-  printSolution "Part1" (solve descending)
-  printSolution "Part2" (solve ascending)
+  printSolution "Part1" (partx descending)
+  printSolution "Part2" (partx ascending)
 
-solve :: [(Int,Int)] -> Int
-solve = product . take 3 . map fst
+partx :: [(Int,Int)] -> Int
+partx = product . take 3 . map fst

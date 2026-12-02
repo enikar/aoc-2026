@@ -5,7 +5,6 @@
 
 import System.IO (readFile')
 import Data.List (elemIndex)
-import Data.Maybe (fromMaybe)
 import Control.Monad.Extra (loop)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as M
@@ -44,7 +43,7 @@ part1 program = fst (foldl' g (0, cycle motif) program)
     g (d, pat) instr =
          case elemIndex instr (take lg pat) of
               Just 0  -> (d+lg, pat)
-              Just n' -> (d+n', drop n' pat)
+              Just n -> (d+n, drop n pat)
               -- The next case shouldn't happen except if there is a bad
               -- instruction in the program.
               Nothing -> error "part1: instruction not found."
@@ -52,7 +51,7 @@ part1 program = fst (foldl' g (0, cycle motif) program)
 -- This a bit convoluted. I think I should simplify.
 -- One way is to set index when searching the next instruction.
 -- To accomplish this, we can use (zip [6,5..1] (x : reverse xs))
--- in the choose function. Then we don't need Sequence and elemIndex
+-- in the search function. Then we don't need Sequence and elemIndex
 part2a :: String -> Int
 part2a program = loop next (0, cycle motif, buildProg program)
   where
@@ -69,14 +68,14 @@ part2a program = loop next (0, cycle motif, buildProg program)
         pat' = take lg pat
         instr = case pat' of
           []     -> error "part2: pattern is empty."
-          (x:xs) -> choose (viewr (Seq.fromList xs |> x))
+          (x:xs) -> search (viewr (Seq.fromList xs |> x))
 
-        choose EmptyR = error "part2: pattern is empty."
-        choose (xs :> x) = if M.member x prog then x else choose (viewr xs)
+        search EmptyR = error "part2: pattern is empty."
+        search (xs :> x) = if M.member x prog then x else search (viewr xs)
 
         prog' = reduceProg instr prog
 
--- That works. Now We can build a stream rather than use loop function
+-- That works. Now We can build a stream rather than using the loop function
 -- to be more haskellish
 part2b :: String -> Int
 part2b program = loop next (0, cycle motif, buildProg program)
@@ -91,7 +90,7 @@ part2b program = loop next (0, cycle motif, buildProg program)
         (n, instr) = nextInstruction lg prog (take lg pat)
         prog' = reduceProg instr prog
 
--- In Haskell streaming is better than looping. Well, there is not a big
+-- In Haskell, streaming is better than looping. Well, there is not a big
 -- execution time difference between part2a, part2b and part2c.
 part2c :: String -> Int
 part2c program = takeResult
@@ -99,7 +98,9 @@ part2c program = takeResult
                  $ (0, cycle motif, buildProg program)
   where
     takeResult []              = error "part2: no solution."
-    takeResult ((d,_,prog):xs) = if M.null prog then d else takeResult xs
+    takeResult ((d,_,prog):xs)
+      | M.null prog            = d
+      | otherwise              = takeResult xs
 
     lg = length motif
 
@@ -110,27 +111,15 @@ part2c program = takeResult
         prog' = reduceProg instr prog
 
 -- get the next instruction and the crossed distance
--- nextInstruction :: Int -> Map Char Int -> [Char] -> (Int, Char)
--- nextInstruction lg prog = \case
---   []     -> error "nextInstruction: the pattern is empty."
---   (x:xs) -> choose (zip [lg,lg-1..1] (x : reverse xs))
---   where
---     choose []         = error "nextInstruction: choose: no instruction found."
---     choose ((y,x):xs) = if M.member x prog then (y,x) else choose xs
-
--- an alternative version using foldr.
 nextInstruction :: Int -> Map Char Int -> [Char] -> (Int, Char)
 nextInstruction lg prog = \case
   []     -> error "nextInstruction: the pattern is empty."
-  (x:xs) -> fromMaybe
-            errNextInstr
-            (foldr choose Nothing (zip [lg,lg-1..1] (x : reverse xs)))
+  (x:xs) -> search (zip [lg,lg-1..1] (x : reverse xs))
   where
-    errNextInstr = error "nextInstruction: next intruction not found."
-    choose (y,x) Nothing
-      | M.member x prog = Just (y,x)
-      | otherwise       = Nothing
-    choose _ m@(Just _) = m
+    search []         = error "nextInstruction: search: no instruction found."
+    search ((y,x):xs)
+      | M.member x prog = (y,x)
+      | otherwise       = search xs
 
 -- build the initial Map which represents the program.
 buildProg :: String -> Map Char Int

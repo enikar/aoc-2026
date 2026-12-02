@@ -75,7 +75,7 @@ part2a program = loop next (0, cycle motif, buildProg program)
 
         prog' = reduceProg instr prog
 
--- That works. Now We  can build a stream rather use loop function
+-- That works. Now We can build a stream rather than use loop function
 -- to be more haskellish
 part2b :: String -> Int
 part2b program = loop next (0, cycle motif, buildProg program)
@@ -117,15 +117,22 @@ nextInstruction lg prog = \case
     choose []         = error "nextInstruction: choose: no instruction found."
     choose ((y,x):xs) = if M.member x prog then (y,x) else choose xs
 
+-- an alternative version using foldr.
+-- nextInstruction :: Int -> Map Char Int -> [Char] -> (Int, Char)
+-- nextInstruction lg prog = \case
+--   []     -> error "nextInstruction: the pattern is empty."
+--   (x:xs) -> fromMaybe
+--             errNextInstr
+--             (foldr choose Nothing (zip [lg,lg-1..1] (x : reverse xs)))
+--   where
+--     errNextInstr = error "nextInstruction: next intruction not found."
+--     choose (y,x) m
+--       | M.member x prog = Just (y,x)
+--       | otherwise       = m
+
 -- build the initial Map which represents the program.
 buildProg :: String -> Map Char Int
-buildProg = foldl' f M.empty
-  where
-    f prog instr = M.alter update instr prog
-
-    update = \case
-      Nothing -> Just 1
-      (Just n) -> Just (n+1)
+buildProg s = M.fromListWith (+) [(c,1) | c <- s]
 
 -- subtract one instruction from the program.
 reduceProg :: Char -> Map Char Int -> Map Char Int

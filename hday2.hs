@@ -5,6 +5,7 @@
 
 import System.IO (readFile')
 import Data.List (elemIndex)
+import Data.Maybe (fromMaybe)
 import Control.Monad.Extra (loop)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as M
@@ -50,7 +51,7 @@ part1 program = fst (foldl' g (0, cycle motif) program)
 
 -- This a bit convoluted. I think I should simplify.
 -- One way is to set index when searching the next instruction.
--- To accomplish this, we can use (zip [6,5..1] (x : reverse xs)
+-- To accomplish this, we can use (zip [6,5..1] (x : reverse xs))
 -- in the choose function. Then we don't need Sequence and elemIndex
 part2a :: String -> Int
 part2a program = loop next (0, cycle motif, buildProg program)
@@ -109,26 +110,27 @@ part2c program = takeResult
         prog' = reduceProg instr prog
 
 -- get the next instruction and the crossed distance
-nextInstruction :: Int -> Map Char Int -> [Char] -> (Int, Char)
-nextInstruction lg prog = \case
-  []     -> error "nextInstruction: the pattern is empty."
-  (x:xs) -> choose (zip [lg,lg-1..1] (x : reverse xs))
-  where
-    choose []         = error "nextInstruction: choose: no instruction found."
-    choose ((y,x):xs) = if M.member x prog then (y,x) else choose xs
-
--- an alternative version using foldr.
 -- nextInstruction :: Int -> Map Char Int -> [Char] -> (Int, Char)
 -- nextInstruction lg prog = \case
 --   []     -> error "nextInstruction: the pattern is empty."
---   (x:xs) -> fromMaybe
---             errNextInstr
---             (foldr choose Nothing (zip [lg,lg-1..1] (x : reverse xs)))
+--   (x:xs) -> choose (zip [lg,lg-1..1] (x : reverse xs))
 --   where
---     errNextInstr = error "nextInstruction: next intruction not found."
---     choose (y,x) m
---       | M.member x prog = Just (y,x)
---       | otherwise       = m
+--     choose []         = error "nextInstruction: choose: no instruction found."
+--     choose ((y,x):xs) = if M.member x prog then (y,x) else choose xs
+
+-- an alternative version using foldr.
+nextInstruction :: Int -> Map Char Int -> [Char] -> (Int, Char)
+nextInstruction lg prog = \case
+  []     -> error "nextInstruction: the pattern is empty."
+  (x:xs) -> fromMaybe
+            errNextInstr
+            (foldr choose Nothing (zip [lg,lg-1..1] (x : reverse xs)))
+  where
+    errNextInstr = error "nextInstruction: next intruction not found."
+    choose (y,x) Nothing
+      | M.member x prog = Just (y,x)
+      | otherwise       = Nothing
+    choose _ m@(Just _) = m
 
 -- build the initial Map which represents the program.
 buildProg :: String -> Map Char Int

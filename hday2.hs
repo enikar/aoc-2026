@@ -116,7 +116,7 @@ nextInstruction lg prog = \case
   []     -> error "nextInstruction: the pattern is empty."
   (x:xs) -> search (zip [lg,lg-1..1] (x : reverse xs))
   where
-    search []         = error "nextInstruction: search: no instruction found."
+    search [] = error "nextInstruction: search: no instruction found."
     search ((y,x):xs)
       | M.member x prog = (y,x)
       | otherwise       = search xs

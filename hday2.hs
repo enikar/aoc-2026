@@ -5,6 +5,7 @@
 
 import System.IO (readFile')
 import Data.List (elemIndex)
+import Data.Maybe (fromMaybe)
 import Control.Monad.Extra (loop)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as M
@@ -111,15 +112,28 @@ part2c program = takeResult
         prog' = reduceProg instr prog
 
 -- get the next instruction and the crossed distance
+-- nextInstruction :: Int -> Map Char Int -> [Char] -> (Int, Char)
+-- nextInstruction lg prog = \case
+--   []     -> error "nextInstruction: the pattern is empty."
+--   (x:xs) -> search (zip [lg,lg-1..1] (x : reverse xs))
+--   where
+--     search [] = error "nextInstruction: search: no instruction found."
+--     search ((y,x):xs)
+--       | M.member x prog = (y,x)
+--       | otherwise       = search xs
+
+-- alternative version using foldr
 nextInstruction :: Int -> Map Char Int -> [Char] -> (Int, Char)
 nextInstruction lg prog = \case
   []     -> error "nextInstruction: the pattern is empty."
-  (x:xs) -> search (zip [lg,lg-1..1] (x : reverse xs))
+  (x:xs) -> fromMaybe
+            (error "nextInstruction: search: no instruction found.")
+            (foldr search Nothing (zip [1..lg] (xs++[x])))
   where
-    search [] = error "nextInstruction: search: no instruction found."
-    search ((y,x):xs)
-      | M.member x prog = (y,x)
-      | otherwise       = search xs
+    search _ m@(Just _)  = m
+    search (y,x) Nothing
+      | M.member x prog = Just (y,x)
+      | otherwise       = Nothing
 
 -- build the initial Map which represents the program.
 buildProg :: String -> Map Char Int

@@ -45,8 +45,8 @@ part1 program = fst (foldl' g (0, cycle motif) program)
          case elemIndex instr (take lg pat) of
               Just 0  -> (d+lg, pat)
               Just n -> (d+n, drop n pat)
-              -- The next case shouldn't happen except if there is a bad
-              -- instruction in the program.
+              -- The next case shouldn't happen except if a bad
+              -- instruction is in the program.
               Nothing -> error "part1: instruction not found."
 
 -- This a bit convoluted. I think I should simplify.
@@ -71,8 +71,10 @@ part2a program = loop next (0, cycle motif, buildProg program)
           []     -> error "part2: pattern is empty."
           (x:xs) -> search (viewr (Seq.fromList xs |> x))
 
-        search EmptyR = error "part2: pattern is empty."
-        search (xs :> x) = if M.member x prog then x else search (viewr xs)
+        search EmptyR = error "part2: search instruction not found."
+        search (xs :> x)
+          | M.member x prog  = x
+          | otherwise        = search (viewr xs)
 
         prog' = reduceProg instr prog
 

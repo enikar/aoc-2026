@@ -108,8 +108,9 @@ part2c program = takeResult
         (n, instr) = nextInstruction lg prog (take lg pat)
         prog' = reduceProg instr prog
 
--- We can write a better solution… just iterate six times.
+-- We can write a better solution… just iterate at most six times.
 -- we can even do better using modular arithmetic…
+-- and I wonder if we need to iterate at all.
 part2d :: String -> Int
 part2d program = takeResult
                  . iterate next

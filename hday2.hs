@@ -32,7 +32,7 @@ main :: IO ()
 main = do
   program <- getDatas "day2.txt"
   printSolution "Part1" (part1 program)
-  printSolution "Part2" (part2c program)
+  printSolution "Part2" (part2d program)
 
 
 part1 :: String -> Int
@@ -47,7 +47,7 @@ part1 program = fst (foldl' g (0, cycle motif) program)
               Just n -> (d+n, drop n pat)
               -- The next case shouldn't happen except if a bad
               -- instruction is in the program.
-              Nothing -> error "part1: instruction not found."
+              Nothing -> error ("part1: no such instruction: " <> show instr)
 
 -- This a bit convoluted. I think I should simplify.
 -- One way is to set index when searching the next instruction.
@@ -62,7 +62,7 @@ part2a program = loop next (0, cycle motif, buildProg program)
     next (d, pat, prog)
       | M.null prog  = Right d
       | otherwise = case elemIndex instr pat' of
-          Nothing -> error "part2: instruction not found."
+          Nothing -> error ("part2: no such instruction: " <> show instr)
           Just 0  -> Left (d+lg, pat, prog')
           Just n  -> Left (d+n, drop n pat, prog')
       where
@@ -100,11 +100,6 @@ part2c program = takeResult
                  . iterate next
                  $ (0, cycle motif, buildProg program)
   where
-    takeResult []              = error "part2: no solution."
-    takeResult ((d,_,prog):xs)
-      | M.null prog            = d
-      | otherwise              = takeResult xs
-
     lg = length motif
 
     next :: (Int, String, Map Char Int) -> (Int, String, Map Char Int)
@@ -113,7 +108,32 @@ part2c program = takeResult
         (n, instr) = nextInstruction lg prog (take lg pat)
         prog' = reduceProg instr prog
 
--- get the next instruction and the crossed distance
+-- We can write a better solution… just iterate six times.
+-- we can even do better using modular arithmetic…
+part2d :: String -> Int
+part2d program = takeResult
+                 . iterate next
+                 $ (0, cycle motif, buildProg program)
+  where
+    lg = length motif
+
+    next (d, pat, prog) = (d+n', drop n pat, prog')
+      where
+        (n, instr) = nextInstruction lg prog (take lg pat)
+        prog' = M.delete instr prog
+        n' = n + (cnt-1) * lg
+        cnt = fromMaybe
+              (error ("part2: no such instruction: " <> show instr))
+              (M.lookup instr prog)
+
+takeResult :: [(Int, String, Map Char Int)] -> Int
+takeResult [] = error "part2: no solution."
+takeResult ((d,_,prog): xs)
+  | M.null prog = d
+  | otherwise   = takeResult xs
+
+
+-- get the next instruxtion and the crossed distance
 -- nextInstruction :: Int -> Map Char Int -> [Char] -> (Int, Char)
 -- nextInstruction lg prog = \case
 --   []     -> error "nextInstruction: the pattern is empty."

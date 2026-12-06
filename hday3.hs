@@ -1,6 +1,7 @@
 -- AoC 2026, day 3
 
 -- Use the Justin Lee's (alias mstksg on github) grid representation.
+-- and his method to solve the problem using monad list.
 
 {-# LANGUAGE ImportQualifiedPost #-}
 
@@ -9,7 +10,12 @@ import Data.IntMap.Strict (IntMap)
 import Data.IntMap.Strict qualified as IM
 import Data.IntSet (IntSet)
 import Data.IntSet qualified as IS
+
+-- next is for using list monad.
 import Control.Monad (guard)
+
+-- The use of V2 simplifies part2
+import Linear.V2 (V2(..), perp)
 
 type Board = IntMap IntSet
 
@@ -19,7 +25,7 @@ printSolution part sol = putStrLn (part <> ": " <> show sol)
 
 -- Build a sparse representation with only '#' coordinates.
 -- Use streaming for parsing is a smart idea.
--- The IntMap map line number (y coordinate) to Set of column number (x
+-- The IntMap map line number (y coordinate) to IntSet of column number (x
 -- coordinate).
 getDatas :: String -> IO Board
 getDatas filename = parseDatas <$> readFile' filename
@@ -42,8 +48,19 @@ getDatas filename = parseDatas <$> readFile' filename
     --                   & IS.fromList)
     --   & filter (not . IS.null)
     --   & zip [0..]
-    --   & IM.fromList
+    --   & IM.fromAscList
 
+    -- yet another way to write parseDatas, using comprenhension list.
+    -- parseDatas str = IM.fromAscList
+    --   [(y, sx)
+    --   |(y,line) <- zip [0..] (lines str)
+    --   ,let sx = IS.fromList
+    --          [x
+    --          |(x, c) <- zip [0..] line
+    --          ,c == '#'
+    --          ]
+    --   ,not (IS.null sx)
+    --   ]
 
 main :: IO ()
 main = do
@@ -51,6 +68,11 @@ main = do
   let n = part1' board
   printSolution "Part1" n
   printSolution "Part2" (n + part2 board)
+
+
+-- is the point (V2 x y) is in the board?
+inBoard :: V2 Int -> Board -> Bool
+inBoard (V2 x y) board = maybe False (IS.member x) (IM.lookup y board)
 
 -- part1: using many foldl'. It's a bit convoluted.
 part1 :: Board -> Int
@@ -69,11 +91,10 @@ part1 board = length (IM.foldlWithKey' f [] board)
               where
                 --sq = ((x0,y0),(x0, y),(x,y0), (x,y))
                 y = y0  + x - x0
-                checkSquare = inBoard (V x0 y) board  && inBoard (V x y) board
+                checkSquare = inBoard (V2 x0 y) board
+                              && inBoard (V2 x y) board
 
 
-inBoard :: V Int -> Board -> Bool
-inBoard (V x y) board = maybe False (IS.member x) (IM.lookup y board)
 
 -- part1 again, using list monad
 part1' :: Board -> Int
@@ -84,11 +105,10 @@ part1' board =
     x0 <-  xs
     x <- filter (>x0) xs
     let y = y0 + x - x0
-    guard (inBoard (V x0 y) board && inBoard (V x y) board)
+    guard (inBoard (V2 x0 y) board && inBoard (V2 x y) board)
 
 -- part2 is not efficient.
--- We don't count squares compute by part1.
--- The calculation of points is convoluted.
+-- We don't count squares computed by part1.
 part2 :: Board -> Int
 part2 board =
   length $ do
@@ -97,43 +117,7 @@ part2 board =
     x0 <- IS.toAscList xs
     (y, xs') <- filter ((>y0) . fst) yxss
     x <-  IS.toAscList (snd (IS.split x0 xs'))
-    let p = V x0 y0
-        p' = V x y
+    let p = V2 x0 y0
+        p' = V2 x y
         v = perp (p' - p)
     guard (inBoard (p+v) board && inBoard (p'+v) board)
-
-
--- V represents vector or point in a plane.
--- It simplifies part2
-data V a = V a a deriving (Show, Eq, Ord)
-
-instance Functor V where
-  fmap f (V x y) = V (f x) (f y)
-instance Applicative V where
-  pure x = V x x
-  V f g  <*> V x y = V (f x) (g y)
-
-instance Num a => Num (V a) where
-  (+) = liftA2 (+)
-  (-) = liftA2 (-)
-  fromInteger  = pure . fromInteger
-  (*) = liftA2 (*)
-  abs = fmap abs
-  signum = fmap signum
-  negate = fmap negate
-
--- compute a perpendicular vector
-perp :: Num a => V a -> V a
-perp (V x y) = V (negate y) x
-
--- scalarProd :: Num a => V a -> V a -> a
--- scalarProd (V x y) (V x' y') = x*x' + y*y'
-
--- complexProd :: Num a => V a -> V a -> V a
--- complexProd (V x y) (V x' y') = V (x*x' - y*y') (xy'+ x'y)
-
--- linearProd :: Num a => a -> V a -> V a
--- linearProd n (V x y) = V (n*x) (n*y)
-
--- det :: Num a => V a -> V a -> a
--- det (V x y) (V x' y') = x*y' - x'*y

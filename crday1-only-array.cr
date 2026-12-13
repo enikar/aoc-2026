@@ -8,16 +8,12 @@ alias Assocs = Array(Pair)
 # by frequency.
 def insert(assocs : Assocs, pair : Pair) : Assocs
   _, freq = pair
-  place = assocs.index { |(_, val)| freq <= val }
+  place = assocs.index { |(_, val)| freq < val }
   if place
-    if freq == assocs[place][1]
-      assocs[0..place].push(pair) + assocs[place+1..]
-    else # negative index count from the end, not a great idea.
-      if place == 0
-        assocs.clone.unshift(pair)
-      else
-        assocs[0..place-1].push(pair) + assocs[place..]
-      end
+    if place == 0
+      assocs.clone.unshift(pair)
+    else
+      assocs[0..place-1].push(pair) + assocs[place..]
     end
   else
     assocs.clone.push pair

@@ -1,7 +1,7 @@
 -- AoC 2026, day 3
 
 -- Use the Justin Lee's (alias mstksg on github) grid representation.
--- and his method to solve the problem using monad list.
+-- and his method to solve the problem using the monad list.
 
 {-# LANGUAGE ImportQualifiedPost #-}
 
@@ -46,8 +46,8 @@ getDatas filename = parseDatas <$> readFile' filename
     --                   & filter ((=='#') . snd)
     --                   & map fst
     --                   & IS.fromList)
-    --   & filter (not . IS.null)
     --   & zip [0..]
+    --   & filter (not . IS.null)
     --   & IM.fromAscList
 
     -- yet another way to write parseDatas, using comprenhension list.
@@ -62,6 +62,19 @@ getDatas filename = parseDatas <$> readFile' filename
     --   ,not (IS.null sx)
     --   ]
 
+    -- and finally another example using foldl'
+    -- parseDatas :: String -> Board
+    -- parseDatas str = foldl' f IM.empty (zip [0..] (lines str))
+    --   where
+    --     f acc (y, line)
+    --       | IS.null sline = acc
+    --       | otherwise     = IM.insert y sline acc
+    --       where
+    --         sline = foldl' g IS.empty (zip [0..] line)
+    --         g set (x, c)
+    --           | c == '#'  = IS.insert x set
+    --           | otherwise = set
+
 main :: IO ()
 main = do
   board <- getDatas "day3.txt"
@@ -70,7 +83,7 @@ main = do
   printSolution "Part2" (n + part2 board)
 
 
--- is the point (V2 x y) is in the board?
+-- is the point (V2 x y) in the board?
 inBoard :: V2 Int -> Board -> Bool
 inBoard (V2 x y) board = maybe False (IS.member x) (IM.lookup y board)
 
@@ -78,9 +91,9 @@ inBoard (V2 x y) board = maybe False (IS.member x) (IM.lookup y board)
 part1 :: Board -> Int
 part1 board = length (IM.foldlWithKey' f [] board)
   where
-    --f :: [Square] -> Int -> IntSet -> [Square]
     -- squares is not a list of square, it is a list of () because we
     -- just need the length of the list.
+    f :: [()] -> Int -> IntSet -> [()]
     f squares y0 xs = IS.foldl' g squares xs
       where
         g sqs x0 = IS.foldl' h sqs (IS.filter (>x0) xs)
@@ -93,8 +106,6 @@ part1 board = length (IM.foldlWithKey' f [] board)
                 y = y0  + x - x0
                 checkSquare = inBoard (V2 x0 y) board
                               && inBoard (V2 x y) board
-
-
 
 -- part1 again, using list monad
 part1' :: Board -> Int

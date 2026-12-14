@@ -1,5 +1,6 @@
 # AoC 2026 day1
 
+# Pair represents a number and its frequency
 alias Pair = Tuple(Int64,Int32)
 alias Assocs = Array(Pair)
 
@@ -10,6 +11,7 @@ def insert(assocs : Assocs, pair : Pair) : Assocs
   _, freq = pair
   place = assocs.index { |(_, val)| freq < val }
   if place
+    # negative index counts from the end, not a great idea
     if place == 0
       assocs.clone.unshift(pair)
     else
@@ -21,8 +23,7 @@ def insert(assocs : Assocs, pair : Pair) : Assocs
 end
 
 # Compare to haskell code it's ugly.
-# Builds An Array of Pair from the Array(Int64).
-# A pair consists of an Int64 and its frequency in the initial Array.
+# Builds An Array of Pair from an Array(Int64).
 def build_assocs(ints : Array(Int64)) : Assocs
   ints.reduce(Assocs.new) do |assocs, n|
     place = assocs.index { |(key, _)| key == n }
@@ -52,7 +53,7 @@ end
 
 # Contructs the Tuple of solution to part1 and part2.
 def solve(assocs : Assocs) : Tuple(Int64, Int64)
-  # sort the first 3 element of assocs.
+  # Creates a new array with the assocs first 3 element sorted by frequency
   start = assocs[0..2].reduce(Assocs.new) do |acc, pair|
     insert acc, pair
   end
@@ -61,20 +62,23 @@ def solve(assocs : Assocs) : Tuple(Int64, Int64)
   # the least frequent elements, the second, with the most frequent
   # elements.
   bottom, top = assocs[3..].reduce({start, start}) do |(bots, tops), (n, f)|
+    # We ensure that the bots last element is always the greater (in bots)
+    # And the top first element is always the lesser (in tops).
+    # But, at the end, bots[2][1] < tops[0][1]
     b = bots[2][1]
     t = tops[0][1]
     if f < b
       {insert(bots[0..1], {n, f}), tops}
     elsif f > t
       {bots, insert(tops[1..2], {n, f})}
-    else
+    else # b <= f <= t
       {bots, tops}
     end
   end
   {keys(bottom).product, keys(top).product}
 end
 
-def main()
+def main
   assocs = read_datas("day1.txt")
   bot, top = solve(assocs)
   print "Part1: #{top}\n"

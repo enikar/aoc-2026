@@ -30,17 +30,16 @@
     (reduce #'build ints :initial-value '())))
 
 (defun insert (ls elt)
-  "Inserts `elt' (which is a cons of an integer and frequency) into
+  "Inserts `elt' (which is a cons of an integer and its frequency) into
 the list `ls' such as ls is sorted by frequency."
   (if (null ls)
       (cons elt ls)
       (let* ((h (car ls))
              (fh (cdr h))
              (fe (cdr elt)))
-        (cond
-          ((> fe fh) (cons h (insert (cdr ls) elt)))
-          ((= fe fh) (cons h (cons elt (cdr ls))))
-          (T (cons elt (cons h (cdr ls))))))))
+        (if (> fe fh)
+            (cons h (insert (cdr ls) elt))
+            (cons elt (cons h (cdr ls)))))))
 
 (defmacro take (n ls0)
   "Returns a new list of the first `n' element of the list `ls0'."
@@ -74,7 +73,7 @@ the list `ls' such as ls is sorted by frequency."
       (cons (keys (car tips)) (keys (cdr tips))))))
 
 (defmacro product (ls)
-  "Returns the product of the number in `ls'."
+  "Returns the product of the numbers in `ls'."
   `(apply #'* ,ls))
 
 (defun show-solution (part sol)

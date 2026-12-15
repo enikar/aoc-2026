@@ -19,19 +19,34 @@
      (point-min)
      (point-max))))
 
+;; (defun aoc-d1-build-assocs (ints)
+;;   "Builds the initial association list. Each cons is an integer and its
+;; frequency in the list `ints'"
+;;   (cl-labels ((build (ls elt)
+;;                       (if (null ls)
+;;                           (list (cons elt 1))
+;;                         (let ((h (car ls)))
+;;                           (if (= (car h) elt)
+;;                               (cons (cons elt (+ 1 (cdr h)))
+;;                                     (cdr ls))
+;;                             (cons h (build (cdr ls) elt)))))))
+;;     (cl-reduce #'build ints :initial-value '())))
+
+;; So, we removed cl-labels, now we can remove cl-reduce, at least here.
+;; (defun aoc-d1-build-assocs (ints)
+;;   "Builds the initial association list. Each cons is an integer and its
+;; frequency in the list `ints'"
+;;   (cl-flet ((build (als elt)
+;;               (incf (alist-get elt als 0))
+;;               als))
+;;     (cl-reduce #'build ints :initial-value '())))
+
 (defun aoc-d1-build-assocs (ints)
   "Builds the initial association list. Each cons is an integer and its
 frequency in the list `ints'"
-  (cl-labels ((build (ls elt)
-                      (if (null ls)
-                          (list (cons elt 1))
-                        (let ((h (car ls)))
-                          (if (= (car h) elt)
-                              (cons (cons elt (+ 1 (cdr h)))
-                                    (cdr ls))
-                            (cons h (build (cdr ls) elt)))))))
-    (cl-reduce #'build ints :initial-value '())))
-
+  (let ((assocs '()))
+    (dolist (key ints assocs)
+      (incf (alist-get key assocs 0)))))
 
 (defun aoc-d1-insert (ls elt)
   "Insert `elt' in the list `ls'.
@@ -41,10 +56,9 @@ We assume `ls' is sorted by frequencies.
   (if (null ls)
       (cons elt '())
     (let ((h (car ls)))
-      (cond
-       ((> (cdr elt) (cdr h)) (cons h (aoc-d1-insert (cdr ls) elt)))
-       ((= (cdr elt) (cdr h)) (cons  h (cons elt (cdr ls))))
-       (t (cons elt (cons h (cdr ls))))))))
+      (if (> (cdr elt) (cdr h))
+          (cons h (aoc-d1-insert (cdr ls) elt))
+        (cons elt (cons h (cdr ls)))))))
 
 
 (defun aoc-d1-solve (ls)

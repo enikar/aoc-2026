@@ -46,8 +46,8 @@ solve assocs = (product (keys bottom), product (keys top))
 insert :: Ord b => [(a,b)] -> (a,b) -> [(a,b)]
 insert [] n = [n]
 insert ((x,f):xs) (n,f')
-  | f' >= f    = (x ,f) : insert xs (n,f')
-  | otherwise = (n,f') : (x,f) : xs
+  | f' < f    = (n,f') : (x,f) : xs
+  | otherwise = (x ,f) : insert xs (n,f')
 
 buildAssocs :: [Int] -> [(Int,Int)]
 buildAssocs = foldl' g []

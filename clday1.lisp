@@ -59,9 +59,9 @@ the list `ls' such as ls is sorted by frequency."
   (if (null ls)
       (cons elt ls)
       (let ((h (car ls)))
-        (if (> (cdr elt) (cdr h))
-            (cons h (insert (cdr ls) elt))
-            (cons elt ls)))))
+        (if (< (cdr elt) (cdr h))
+            (cons elt ls)
+            (cons h (insert (cdr ls) elt))))))
 
 (defun take (n ls)
   "Returns a new list of the first `n' element of the list `ls0'."

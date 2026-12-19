@@ -115,7 +115,7 @@ the list `ls' such as ls is sorted by frequency."
                         (setf (car tips) (insert (butlast bots) elt)))
                        ((> fe ft)
                         (setf (cdr tips) (insert (cdr tops) elt))))))))
-      (cons (keys (car tips)) (keys (cdr tips))))))
+      (values (keys (car tips)) (keys (cdr tips))))))
 
 (defun product (ls)
   "Returns the product of the numbers in `ls'."
@@ -126,7 +126,7 @@ the list `ls' such as ls is sorted by frequency."
   (format T "~A: ~d~%" part sol))
 
 (defun main ()
-  (let* ((assocs (build-assocs (read-datas "day1.txt")))
-         (sol (solve assocs)))
-    (show-solution "Part1" (product (cdr sol)))
-    (show-solution "Part2" (product (car sol)))))
+  (let ((assocs (build-assocs (read-datas "day1.txt"))))
+    (multiple-value-bind (bots tops) (solve assocs)
+      (show-solution "Part1" (product tops))
+      (show-solution "Part2" (product bots)))))

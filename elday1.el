@@ -56,9 +56,9 @@ We assume `ls' is sorted by frequencies.
   (if (null ls)
       (cons elt '())
     (let ((h (car ls)))
-      (if (> (cdr elt) (cdr h))
-          (cons h (aoc-d1-insert (cdr ls) elt))
-        (cons elt (cons h (cdr ls)))))))
+      (if (< (cdr elt) (cdr h))
+          (cons elt ls)
+        (cons h (aoc-d1-insert (cdr ls) elt))))))
 
 
 (defun aoc-d1-solve (ls)

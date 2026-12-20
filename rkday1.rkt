@@ -1,5 +1,23 @@
 #lang racket
+;; provide allows to use procedures in the REPL, though it's not the main
+;; usage.
+;; Then, we can do:
+;; $ racket -i
+;; > (require "rkday1.rkt")
+;; > (rkday1-main)
+;; etc…
 
+(provide
+ read-datas
+ build-assocs
+ keys
+ insert
+ isort
+ butlast
+ solve
+ product
+ display-solution
+ rkday1-main)
 (define (read-datas filename)
   "Returns a list of numbers read from `filename'."
   (letrec ([readlines

@@ -65,10 +65,10 @@
   "Builds the list of all keys of an association list."
   (map car ls))
 
-(define (partx ls)
-  "Computes the product of the first three elements of a list of numbers."
-  ;;(for/product ([i (take ls 3)]) i))
-  (foldl * 1 (take ls 3)))
+(define (product ls)
+  "Computes the product of numbers in `ls'"
+  ;;(foldl * 1 ls))
+  (apply * ls))
 
 (define (display-solution part sol)
   "Displays `sol' for `part'"

@@ -74,10 +74,10 @@
   "Displays `sol' for `part'"
   (display (format "~a: ~a~%" part sol)))
 
-(define (main)
+(define (rkday1-hash-table-main)
   (let* ([assocs (build-assocs (read-datas "day1.txt"))]
          [by-frequency (keys (sort assocs #:key cdr #:cache-keys? #t <))])
-    (display-solution "Part1" (partx (reverse by-frequency)))
-    (display-solution "Part2" (partx by-frequency))))
+    (display-solution "Part1" (product (take-right by-frequency 3)))
+    (display-solution "Part2" (product (take by-frequency 3)))))
 
-(main)
+(rkday1-hash-table-main)

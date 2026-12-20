@@ -85,7 +85,7 @@ are keys, and the values of each association is its frequency."
 
 (define (solve ls)
   "Returns the values solution for Part2 and Part1."
-  (let ([start (take ls 3)])
+  (let ([start (isort (take ls 3))])
     (for/fold ([bots start]
                [tops start]
                #:result [values (keys bots) (keys tops)])

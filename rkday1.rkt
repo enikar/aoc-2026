@@ -39,14 +39,22 @@
              (string->number line)))])
     (call-with-input-file filename readlines)))
 
+;; (define (build-assocs ints)
+;;   (let ((build
+;;          (lambda(key als)
+;;            (let ((v (dict-ref als key 0)))
+;;              (dict-set als key (+ 1 v))))))
+;;     (foldl build '() ints)))
+
+;; Alternative definition using a fold comprehension.
 (define (build-assocs ints)
-  "Buils an associations list from a list of integer such as integers
+  "Builds an associations list from a list of integer such as integers
 are keys, and the values of each association is its frequency."
-  (let ((build
-         (lambda(key als)
-           (let ((v (dict-ref als key 0)))
-             (dict-set als key (+ 1 v))))))
-    (foldl build '() ints)))
+  (for/fold ([assocs '()])
+            ([key (in-list ints)])
+    (dict-set assocs
+              key
+              (+ 1 (dict-ref assocs key 0)))))
 
 (define (insert elt ls)
   "Insert `elt' is the sorted association list `ls'.

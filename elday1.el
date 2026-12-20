@@ -60,36 +60,29 @@ We assume `ls' is sorted by frequencies.
           (cons elt ls)
         (cons h (aoc-d1-insert (cdr ls) elt))))))
 
-
 (defun aoc-d1-solve (ls)
-  "Build a cons of two list. The car is the three least frequent numbers.
+  "Builds a cons of two list. The car is the three least frequent numbers.
 The cdr is the three most frequent numbers."
   (cl-flet ((my/sort (ls) (cl-reduce #'aoc-d1-insert ls :initial-value '()))
-            (keys (xs) (mapcar #'car xs))
-            (next (tips elt)
-                  (let* ((tops (cdr tips))
-                         (bots (car tips))
-                         (ft (cdar tops))
-                         (fb (cdar (last bots)))
-                         (fe (cdr elt)))
-                    (cond
-                     ((< fe fb) (cons (aoc-d1-insert (butlast bots) elt)
-                                    tops))
-                     ((> fe ft) (cons bots
-                                    (aoc-d1-insert (drop 1 tops) elt)))
-                     (t tips)))))
-    (let* ((start (my/sort (take 3 ls)))
-           (tips0 (cl-reduce
-                   #'next
-                   (drop 3 ls)
-                   :initial-value (cons start start))))
-      `(,(keys (car tips0)) . ,(keys (cdr tips0))))))
+            (keys (xs) (mapcar #'car xs)))
+    (let* ((bots (my/sort (take 3 ls)))
+           (tops bots))
+      (dolist (elt ls (cons (keys bots) (keys tops)))
+        (let ((fb (cdar (last bots)))
+              (ft (cdar tops))
+              (fe (cdr elt)))
+          (cond
+           ((< fe fb) (setq bots (aoc-d1-insert (butlast bots) elt)))
+           ((> fe ft) (setq tops (aoc-d1-insert (cdr tops) elt)))))))))
+
 
 (defun aoc-d1-read-datas (filename)
+  "Returns an association list from numbers read from `filename'."
   (let ((datas (string-lines (read-file-content filename) t)))
     (aoc-d1-build-assocs (mapcar #'string-to-number datas))))
 
 (defsubst product (ls)
+  "Computes the product of numbers in `ls'."
   (apply #'* ls))
 
 (defun aoc-d1-main ()

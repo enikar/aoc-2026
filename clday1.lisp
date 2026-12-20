@@ -96,33 +96,29 @@ the list `ls' such as ls is sorted by frequency."
 ;;                   :initial-value (cons start start))))
 ;;       (cons (keys (car tips)) (keys (cdr tips))))))
 
-;; rewrite solve using dolist!
+;; Rewrite solve using dolist! Remove tips, use tops and bots
+;; directly, returns multiple values instead of a cons.
 (defun solve(ls)
-  "Build a cons of two list solutions to part1 and part2."
+  "Returns solutions to part2 and part1 as mutiple values."
   (declare (optimize (speed 3)))
   (flet ((isort (ls) (reduce #'insert ls :initial-value '()))
          (keys (ls) (mapcar #'car ls)))
-    (let* ((start (isort (take 3 ls)))
-           (tips (cons start start))
-           (tips (dolist (elt (drop 3 ls) tips)
-                   (let* ((tops (cdr tips))
-                          (bots (car tips))
-                          (ft (cdar tops))
-                          (fb (cdar (last bots)))
-                          (fe (cdr elt)))
-                     (cond
-                       ((< fe fb)
-                        (setf (car tips) (insert (butlast bots) elt)))
-                       ((> fe ft)
-                        (setf (cdr tips) (insert (cdr tops) elt))))))))
-      (values (keys (car tips)) (keys (cdr tips))))))
+    (let* ((bots (isort (take 3 ls)))
+           (tops bots))
+      (dolist (elt (drop 3 ls) (values (keys bots) (keys tops)))
+        (let* ((fb (cdar (last bots)))
+               (ft (cdar tops))
+               (fe (cdr elt)))
+          (cond
+            ((< fe fb) (setq bots (insert (butlast bots) elt)))
+            ((> fe ft) (setq tops (insert (cdr tops) elt)))))))))
 
 (defun product (ls)
   "Returns the product of the numbers in `ls'."
   (apply #'* ls))
 
 (defun show-solution (part sol)
-  "Prints the solutions for `part'."
+  "Prints the solution for `part'."
   (format T "~A: ~d~%" part sol))
 
 (defun main ()

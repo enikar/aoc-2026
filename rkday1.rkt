@@ -62,9 +62,9 @@ are keys, and the values of each association is its frequency."
 `ls' is an association list sorted by frequency."
   (if (null? ls)
       (cons elt '())
-      (let* ((h (car ls))
-             (fh (cdr h))
-             (fe (cdr elt)))
+      (let* ([h (car ls)]
+             [fh (cdr h)]
+             [fe (cdr elt)])
         (if (fe . < . fh)
             (cons elt ls)
             (cons h (insert elt (cdr ls)))))))
@@ -85,28 +85,26 @@ are keys, and the values of each association is its frequency."
 
 (define (solve ls)
   "Returns the values solution for Part2 and Part1."
-  (let ((start (isort (take ls 3))))
-    (let loop ((ls (drop ls 3)) (tips (cons start start)))
-      (if (null? ls)
-          (values (keys (car tips)) (keys (cdr tips)))
-          (let* ((tops (cdr tips))
-                 (bots (car tips))
-                 (ft (cdar tops))
-                 (fb (cdr (last bots)))
-                 (elt (car ls))
-                 (fe (cdr elt)))
-            (loop (cdr ls)
-                  (cond
-                    ((fe . < . fb) (cons (insert elt (butlast bots))
-                                         tops))
-                    ((fe . > . ft) (cons bots
-                                         (insert elt (cdr tops))))
-                    (else tips))))))))
+  (let ([start (take ls 3)])
+    (for/fold ([bots start]
+               [tops start]
+               #:result [values (keys bots) (keys tops)])
+              ([elt (in-list (drop ls 3))])
+      (let ([fb (cdr (last bots))]
+            [ft (cdar tops)]
+            [fe (cdr elt)])
+        (cond
+          [(fe . < . fb) (values (insert elt (butlast bots))
+                                 tops)]
+          [(fe . > . ft) (values bots
+                                 (insert elt (cdr tops)))]
+          [else (values bots tops)])))))
+
 
 (define (product ls)
   "Return the product of the numbers in `ls', provided
 `ls' is a list of numbers."
-  (for/product ([i ls]) i))
+  (apply * ls))
 
 (define (display-solution part sol)
   "Displays `sol' for `part'."

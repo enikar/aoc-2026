@@ -18,16 +18,26 @@
  product
  display-solution
  rkday1-main)
+
+;; (define (read-datas filename)
+;;   (letrec ([readlines
+;;             (lambda(io)
+;;               (let ((line (read-line io)))
+;;                 (if (eof-object? line)
+;;                     '()
+;;                     (cons (string->number line)
+;;                           (readlines io)))))])
+;;   (call-with-input-file filename readlines)))
+
+;; Better definition using a list comprehension and in-lines to read all
+;; lines from the file.
 (define (read-datas filename)
-  "Returns a list of numbers read from `filename'."
-  (letrec ([readlines
-            (lambda(io)
-              (let ((line (read-line io)))
-                (if (eof-object? line)
-                    '()
-                    (cons (string->number line)
-                          (readlines io)))))])
-  (call-with-input-file filename readlines)))
+  "Returns of list of numbers read from `filename'."
+  (let ([readlines
+         (lambda(io)
+           (for/list ([line (in-lines io)])
+             (string->number line)))])
+    (call-with-input-file filename readlines)))
 
 (define (build-assocs ints)
   "Buils an associations list from a list of integer such as integers

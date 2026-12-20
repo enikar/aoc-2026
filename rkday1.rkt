@@ -84,7 +84,7 @@ are keys, and the values of each association is its frequency."
       (cons (car ls) (butlast (cdr ls)))))
 
 (define (solve ls)
-  "Returns the values solution for Part2 and Part2."
+  "Returns the values solution for Part2 and Part1."
   (let ((start (isort (take ls 3))))
     (let loop ((ls (drop ls 3)) (tips (cons start start)))
       (if (null? ls)
@@ -112,7 +112,7 @@ are keys, and the values of each association is its frequency."
   "Displays `sol' for `part'."
   (display (format "~a: ~a~%" part sol)))
 
-(define (main)
+(define (rkday1-main)
   "Drives the program."
   (let-values ([(bots tops) (solve
                              (build-assocs
@@ -120,4 +120,4 @@ are keys, and the values of each association is its frequency."
     (display-solution "Part1" (product tops))
     (display-solution "Part2" (product bots))))
 
-(main)
+(rkday1-main)

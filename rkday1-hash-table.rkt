@@ -62,7 +62,7 @@
        (dict-set h key (+ v 1))))))
 
 (define (keys ls)
-  "Build the list of all keys of an association list."
+  "Builds the list of all keys of an association list."
   (map car ls))
 
 (define (partx ls)

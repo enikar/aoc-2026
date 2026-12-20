@@ -51,16 +51,15 @@
 ;;              (dict-set hints key (+ 1 v))))])
 ;;     (hash->list (foldl build (make-immutable-hasheq) ints))))
 
-;; it's even better to use a comprehension
+;; it's even better to use a fold comprehension
 (define (build-assocs ints)
   "Builds an association list of integers as key mapped to their frequency."
   (hash->list
    (for/fold
        ([h (make-immutable-hasheq)]) ; accumulator
-       ([key ints]) ; values we iterate on
-       (let ([v (dict-ref h key 0)])
-         (dict-set h key (+ v 1))))))
-
+       ([key (in-list ints)]) ; values we iterate on
+     (let ([v (dict-ref h key 0)])
+       (dict-set h key (+ v 1))))))
 
 (define (keys ls)
   "Build the list of all keys of an association list."

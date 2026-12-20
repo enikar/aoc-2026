@@ -11,16 +11,25 @@
   display-solution
   rkday1-hash-table-main)
 
+;; (define (read-datas filename)
+;;   (letrec ([readlines
+;;             (lambda(io)
+;;               (let ((line (read-line io)))
+;;                 (if (eof-object? line)
+;;                     '()
+;;                     (cons (string->number line)
+;;                           (readlines io)))))])
+;;     (call-with-input-file filename readlines)))
+
+;; Better definition using a list comprehension and in-lines to read all
+;; lines from the file.
 (define (read-datas filename)
   "Returns of list of numbers read from `filename'."
-  (letrec ([readlines
-            (lambda(io)
-              (let ((line (read-line io)))
-                (if (eof-object? line)
-                    '()
-                    (cons (string->number line)
-                          (readlines io)))))])
-  (call-with-input-file filename readlines)))
+  (let ([readlines
+         (lambda(io)
+           (for/list ([line (in-lines io)])
+             (string->number line)))])
+    (call-with-input-file filename readlines)))
 
 ;; Builds an association list of integers as key mapped
 ;; to their frequency

@@ -25,6 +25,8 @@
     (hash-filter (call-with-input-file filename make-board)
                  (lambda(_ ls) (not (null? ls))))))
 
+;; We use a struct point as a point or a vector.
+;; Point versus vector is just a question of point of view.
 (struct point (abs ord))
 
 (define (on-board? p board)
@@ -33,12 +35,17 @@
     (and (dict-has-key? board y)
          (memq (point-abs p) (dict-ref board y)))))
 
+;; Two vector are orthogonal if the scalar product is zero.
+;; This is the case for (point x y) and (point (- y) x)
+;; The scalar product is (+ (* x (- y) (* y x))
+;; which is equal to zero.
 (define (perp v)
   "Computes the vector perpendicular to `v', counter clock wise."
   (let ([x (point-abs v)]
         [y (point-ord v)])
     (point (- y) x)))
 
+;; vec is just a subtraction of coordinates.
 (define (vec p1 p2)
   "Computes the vector from `p1' to `p2'."
   (let ([x1 (point-abs p1)]
@@ -47,6 +54,7 @@
         [y2 (point-ord p2)])
     (point (- x2 x1) (- y2 y1))))
 
+;; translate iss just and addition of coordinates.
 (define (translate p v)
   "Translates the point `p' by the vector `v'."
  (let ([xp (point-abs p)]
@@ -55,13 +63,17 @@
        [yv (point-ord v)])
    (point (+ xp xv) (+ yp yv))))
 
+;; We have to found squares such as sides of each square are
+;; either in a line, either in a column.
 (define (part1 board)
   "Solves the part one."
   (for/sum ([y0 (in-list (hash-keys board #t))])
     (let ([xs (dict-ref board y0)])
       (for*/sum ([x0 (in-list xs)]
+                 ;; keep only columns where x > x0
                  [x (in-list (filter ((curry <) x0)
                                      xs))])
+        ;; the points (point x0 y0), (point x y0) are in the board.
         (let ([y (+ y0 (- x x0))])
           (let ([line (dict-ref board y #f)])
             ;; we check if (point x0 y) and (point x y) are in the board.
@@ -71,21 +83,30 @@
                 1
                 0)))))))
 
+;; This time we search squares which sides are not in a line or
+;; a column.
 (define (part2 board)
   "Solves the part two."
   (let ([yxss (hash->list board #t)])
+    ;; each yxs0 is a list, the first element is the line number
+    ;; the rest (cdr) are the column numbers of #\# in this line.
     (for/sum ([yxs0 (in-list yxss)])
-      (let ([y0 (car yxs0)]
-            [xs0 (cdr yxs0)])
-        (for*/sum ([x0 (in-list xs0)]
+      (let ([y0 (car yxs0)])
+        (for*/sum ([x0 (in-list (cdr yxs0))]
+                   ;; keep only lines where y > y0
                    [yxs (in-list (filter (compose1 ((curry <) y0) car) yxss))]
+                   ;; on these lines keep only column where x > x0
                    [x  (in-list (filter ((curry <) x0) (cdr yxs)))])
           (let* ([y (car yxs)]
                  [p0 (point x0 y0)]
                  [p (point x y)]
+                 ;; computes the orthogonal vector to (vec p p0) and
+                 ;; with the same length.
                  [v (perp (vec p p0))]
+                 ;; so (p0,p,p1,p2) shapes a square.
                  [p1 (translate p0 v)]
                  [p2 (translate p v)])
+             ;; p0 and p is in board, is it the case for p1 and p2?
             (if (and (on-board? p1 board)
                      (on-board? p2 board))
                 1
@@ -102,3 +123,4 @@
     (display-solution "Part2" (+ p1 (part2 board)))))
 
 (rkday3-main)
+;; hash

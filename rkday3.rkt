@@ -1,7 +1,7 @@
 #lang racket
 
-(require (only-in racket/hash hash-filter)
-         (only-in racket/generator yield in-generator))
+(require (only-in racket/hash hash-filter))
+         ;;(only-in racket/generator yield in-generator))
 
 (define (read-board filename)
   "Reads and parses the board from the file."
@@ -11,9 +11,11 @@
             ([line (in-lines io)]
              ;; We don't know the number of lines.
              ;; A generator is perfect, here.
-             [y (in-generator (let loop ([v 0])
-                                (yield v)
-                                (loop (add1 v))))])
+             ;; [y (in-generator (let loop ([v 0])
+             ;;                    (yield v)
+             ;;                    (loop (add1 v))))])
+             ;; but there is in-naturals
+             [y (in-naturals)])
              ;; Reads the `line' number `y'
              (let ([xs (for/list ([c (in-string line)]
                                   [x (in-range (string-length line))]
@@ -37,8 +39,7 @@
 
 ;; Two vector are orthogonal if the scalar product is zero.
 ;; This is the case for (point x y) and (point (- y) x)
-;; The scalar product is (+ (* x (- y) (* y x))
-;; which is equal to zero.
+;; The scalar product is (+ (* x (- y) (* y x)) which is equal to zero.
 (define (perp v)
   "Computes the vector perpendicular to `v', counter clock wise."
   (let ([x (point-abs v)]
@@ -54,7 +55,7 @@
         [y2 (point-ord p2)])
     (point (- x2 x1) (- y2 y1))))
 
-;; translate iss just and addition of coordinates.
+;; translate is just and addition of coordinates.
 (define (translate p v)
   "Translates the point `p' by the vector `v'."
  (let ([xp (point-abs p)]
@@ -88,7 +89,7 @@
 (define (part2 board)
   "Solves the part two."
   (let ([yxss (hash->list board #t)])
-    ;; each yxs0 is a list, the first element is the line number
+    ;; each yxs0 is a list, the first element (car) is the line number,
     ;; the rest (cdr) are the column numbers of #\# in this line.
     (for/sum ([yxs0 (in-list yxss)])
       (let ([y0 (car yxs0)])
@@ -123,4 +124,3 @@
     (display-solution "Part2" (+ p1 (part2 board)))))
 
 (rkday3-main)
-;; hash

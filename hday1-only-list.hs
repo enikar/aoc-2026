@@ -49,7 +49,7 @@ insert ((x,f):xs) (n,f')
   | f' < f    = (n,f') : (x,f) : xs
   | otherwise = (x ,f) : insert xs (n,f')
 
-buildAssocs :: [Int] -> [(Int,Int)]
+buildAssocs :: (Eq a, Integral b) => [a] -> [(a,b)]
 buildAssocs = foldl' g []
   where
     g [] e = [(e,1)]

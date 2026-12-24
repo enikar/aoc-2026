@@ -1,0 +1,104 @@
+#lang racket
+
+(require (only-in racket/hash hash-filter)
+         (only-in racket/generator yield in-generator))
+
+(define (read-board filename)
+  "Reads and parses the board from the file."
+  (let ([make-board
+         (lambda(io)
+           (for/hasheq
+            ([line (in-lines io)]
+             ;; We don't know the number of lines.
+             ;; A generator is perfect, here.
+             [y (in-generator (let loop ([v 0])
+                                (yield v)
+                                (loop (add1 v))))])
+             ;; Reads the `line' number `y'
+             (let ([xs (for/list ([c (in-string line)]
+                                  [x (in-range (string-length line))]
+                                  ;; we only keep coordinate of
+                                  ;; # character
+                                   #:when (char=? c #\#))
+                         x)])
+               (values y xs))))])
+    (hash-filter (call-with-input-file filename make-board)
+                 (lambda(_ ls) (not (null? ls))))))
+
+(struct point (abs ord))
+
+(define (on-board? p board)
+  "Is `p' in the `board'?"
+  (let ([y (point-ord p)])
+    (and (dict-has-key? board y)
+         (memq (point-abs p) (dict-ref board y)))))
+
+(define (perp v)
+  "Computes the vector perpendicular to `v', counter clock wise."
+  (let ([x (point-abs v)]
+        [y (point-ord v)])
+    (point (- y) x)))
+
+(define (vec p1 p2)
+  "Computes the vector from `p1' to `p2'."
+  (let ([x1 (point-abs p1)]
+        [y1 (point-ord p1)]
+        [x2 (point-abs p2)]
+        [y2 (point-ord p2)])
+    (point (- x2 x1) (- y2 y1))))
+
+(define (translate p v)
+  "Translates the point `p' by the vector `v'."
+ (let ([xp (point-abs p)]
+       [yp (point-ord p)]
+       [xv (point-abs v)]
+       [yv (point-ord v)])
+   (point (+ xp xv) (+ yp yv))))
+
+(define (part1 board)
+  "Solves the part one."
+  (for/sum ([y0 (in-list (hash-keys board #t))])
+    (let ([xs (dict-ref board y0)])
+      (for*/sum ([x0 (in-list xs)]
+                 [x (in-list (filter ((curry <) x0)
+                                     xs))])
+        (let ([y (+ y0 (- x x0))])
+          (let ([line (dict-ref board y #f)])
+            ;; we check if (point x0 y) and (point x y) are in the board.
+            (if (and line
+                     (memq x0 line)
+                     (memq x line))
+                1
+                0)))))))
+
+(define (part2 board)
+  "Solves the part two."
+  (let ([yxss (hash->list board #t)])
+    (for/sum ([yxs0 (in-list yxss)])
+      (let ([y0 (car yxs0)]
+            [xs0 (cdr yxs0)])
+        (for*/sum ([x0 (in-list xs0)]
+                   [yxs (in-list (filter (compose1 ((curry <) y0) car) yxss))]
+                   [x  (in-list (filter ((curry <) x0) (cdr yxs)))])
+          (let* ([y (car yxs)]
+                 [p0 (point x0 y0)]
+                 [p (point x y)]
+                 [v (perp (vec p p0))]
+                 [p1 (translate p0 v)]
+                 [p2 (translate p v)])
+            (if (and (on-board? p1 board)
+                     (on-board? p2 board))
+                1
+                0)))))))
+
+(define (display-solution part sol)
+  "Displays `sol' for `part'."
+  (display (format "~a: ~a~%" part sol)))
+
+(define (rkday3-main)
+  (let* ([board (read-board "day3.txt")]
+         [p1 (part1 board)])
+    (display-solution "Part1" p1)
+    (display-solution "Part2" (+ p1 (part2 board)))))
+
+(rkday3-main)

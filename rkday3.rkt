@@ -18,17 +18,19 @@
              [y (in-naturals)])
              ;; Reads the `line' number `y'
              (let ([xs (for/list ([c (in-string line)]
-                                  [x (in-range (string-length line))]
+                                  [x  (in-range (string-length line))]
                                   ;; we only keep coordinate of
                                   ;; # character
                                    #:when (char=? c #\#))
                          x)])
                (values y xs))))])
+
     (hash-filter (call-with-input-file filename make-board)
                  (lambda(_ ls) (not (null? ls))))))
 
 ;; We use a struct point as a point or a vector.
 ;; Point versus vector is just a question of point of view.
+
 (struct point (abs ord))
 
 (define (on-board? p board)
@@ -102,7 +104,7 @@
                  [p0 (point x0 y0)]
                  [p (point x y)]
                  ;; computes the orthogonal vector to (vec p p0) and
-                 ;; with the same length.
+                 ;; with the same magnitude.
                  [v (perp (vec p p0))]
                  ;; so (p0,p,p1,p2) shapes a square.
                  [p1 (translate p0 v)]

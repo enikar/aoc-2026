@@ -1,7 +1,19 @@
 #lang typed/racket ;;#:no-optimize
 
+;; I reduce the type of drop-while to the use I have in part1.
+;; But it is too restrictive, I can't use this in part2 to
+;; select lines.
+;; I wanted to use a (All (A)), I don't the syntax in this case.
+;; I found it in a package plot. That's in construction, step by
+;; step :)
+;; But I give up with drop-while because the performance are
+;; really worst.
+;; It's better with my own definition of drop-while.
+;; (require/typed
+;;     srfi/1
+;;   [drop-while (All (A) (-> (-> A Boolean) (Listof A) (Listof A)))])
 
-(define-type Line (Pairof Integer (Listof Integer)))
+(define-type Line (Listof Integer))
 (define-type Board (Immutable-HashTable Integer (Listof Integer)))
 (define-type BoardL (Listof Line))
 
@@ -92,6 +104,15 @@
 
 (define-type Inf (-> Integer Integer Boolean))
 
+(: drop-while (All (A) (-> (-> A Boolean) (Listof A) (Listof A))))
+(define (drop-while pred lst)
+  (if (null? lst)
+      '()
+      (let ([h (car lst)])
+        (if (pred h)
+            (drop-while pred (cdr lst))
+            (cons h (drop-while pred (cdr lst)))))))
+
 ;; I achieved to write part1 in one procedure!
 ;; Thanks to ann and define-type
 (: part1 (-> Board Integer))
@@ -100,7 +121,7 @@
     (let ([xs (hash-ref board y0)])
       (for*/sum : Integer ([x0 (in-list xs)]
                            [x (in-list
-                               (filter ((curry (ann < Inf)) x0) xs))])
+                               (drop-while ((curry (ann >= Inf)) x0) xs))])
         (let* ([y (+ y0 (- x x0))]
                [line (hash-ref board y #f)])
           (if (and line
@@ -109,17 +130,23 @@
               1
               0))))))
 
-;; I use compare in repl, only.
-(: compare (-> Integer (-> (Pair Integer Any) Boolean)))
+;; compare is for use in repl only.
+;; I tried to use it in part2, but the type system didn't
+;; approve it.
+(: compare (-> Integer (-> Line Boolean)))
 (define (compare y0)
   (compose1 ((curry (ann < Inf)) y0)
-            (ann car (-> (Pair Integer Any) Integer))))
+            (ann car (-> Line Integer))))
 
 ;; I suspected the unordered result of hash-list implies
 ;; the wrong result in part2, so I sort it by key (line number).
 ;; But that produced the same wrong answer.
 ;; NOTE: hash->list doesn't take a second argument to produce
-;; a sorted list as in racket. typed/racket is limited.
+;; a sorted list as in racket. Not all procedure are the same
+;; as in untyped racket. This also the case of the sort procedure
+;; which cannot take the keyword #:key and #:cache-keys?
+;; Or maybe this was the type annotation which caused an issue
+;; but without type annotation that didn't work either.
 (: board->list (-> Board BoardL))
 (define (board->list board)
   (let ([yxss : BoardL (hash->list board)])
@@ -140,22 +167,29 @@
 
 ;; That doesn't yield the right answer although the "same" method
 ;; works with untyped racket! I don't understand why.
+;; Especially, I compared the data of two programs after
+;; converting the hashtable to a list: there are identical.
+;; I think the behavior of for*/sum isn't the same.
 ;; An interesting idea: use drop-while instead of filter, since
-;; the lists are sorted.
+;; the lists are sorted. But drop-while is not in racket/typed
+;; it is in srfi/1. So we need to give a type before using it.
+;; Finally I wrote mine version of drop-while.
 (: part2 (-> Board Integer))
 (define (part2 board)
   (let ([yxss (board->list board)])
     (for/sum ([yxs0 (in-list yxss)])
       (let ([y0 : Integer (car yxs0)])
-        (for*/sum  : Integer ([x0 : Integer (in-list (cdr yxs0))]
-                   [yxs : Line (in-list (filter (compose1
-                                          ((curry (ann < Inf)) y0)
-                                          (ann car
-                                               (-> (Pair Integer Any)
-                                                   Integer)))
-                                         yxss))]
-                   [x : Integer (in-list (filter ((curry (ann < Inf)) x0)
-                                                 (cdr yxs)))])
+        (for*/sum  : Integer
+                   ([x0 : Integer (in-list (cdr yxs0))]
+                    [yxs : Line (in-list
+                                 (drop-while
+                                  (compose1
+                                   ((curry (ann >= Inf)) y0)
+                                   (ann car (-> Line Integer)))
+                                  yxss))]
+                    [x : Integer
+                       (in-list (drop-while ((curry (ann >= Inf)) x0)
+                                            (cdr yxs)))])
           (let* ([y : Integer (car yxs)]
                  [p0 (point x0 y0)]
                  [p (point x y)]

@@ -1,6 +1,7 @@
 #lang racket
 
-(require (only-in racket/hash hash-filter))
+(require (only-in racket/hash hash-filter)
+         (only-in srfi/1 drop-while))
          ;;(only-in racket/generator yield in-generator))
 
 (define (read-board filename)
@@ -74,8 +75,14 @@
     (let ([xs (dict-ref board y0)])
       (for*/sum ([x0 (in-list xs)]
                  ;; keep only columns where x > x0
-                 [x (in-list (filter ((curry <) x0)
-                                     xs))])
+                 ;; column numbers are sorted
+                 ;; We replace filter with drop-while
+                 ;; because lists are sorted.
+                 ;; [x (in-list (filter ((curry <) x0)
+                 ;;                     xs))]
+                 ;; so we drop all columns where  x0 >= x
+                 [x (in-list (drop-while ((curry >=) x0)
+                                         xs))])
         ;; the points (point x0 y0), (point x y0) are in the board.
         (let ([y (+ y0 (- x x0))])
           (let ([line (dict-ref board y #f)])
@@ -96,11 +103,16 @@
     (for/sum ([yxs0 (in-list yxss)])
       (let ([y0 (car yxs0)])
         (for*/sum ([x0 (in-list (cdr yxs0))]
-                   ;; keep only lines where y > y0
-                   [yxs (in-list (filter (compose1 ((curry <) y0) car) yxss))]
+                   ;; keep only lines where y > y0:
+                   ;; That is, drop all lines where y0 >= y
+                   [yxs (in-list (drop-while (compose1
+                                              ((curry >=) y0)
+                                              car)
+                                             yxss))]
                    ;; on these lines keep only column where x > x0
-                   [x  (in-list (filter ((curry <) x0) (cdr yxs)))])
-          (let* ([y (car yxs)]
+                   ;; That is, drop all columns where x0 >= x
+                   [x  (in-list (drop-while ((curry >=) x0) (cdr yxs)))])
+          (let* ([y (car yxs)] ;; get the line number
                  [p0 (point x0 y0)]
                  [p (point x y)]
                  ;; computes the orthogonal vector to (vec p p0) and

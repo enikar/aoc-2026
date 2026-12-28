@@ -2,6 +2,7 @@
 
 (require (only-in racket/hash hash-filter)
          (only-in srfi/1 drop-while))
+
          ;;(only-in racket/generator yield in-generator))
 
 (define (read-board filename)
@@ -67,7 +68,23 @@
        [yv (point-ord v)])
    (point (+ xp xv) (+ yp yv))))
 
-;; We have to found squares such as sides of each square are
+;; A drop-while version that produces a stream.
+;; It's really slower than (in-list (drop-while…))
+;; (define (in-drop-while pred lst)
+;;   (if (null? lst)
+;;       empty-stream
+;;       (let ([h (car lst)])
+;;         (if (pred h)
+;;             (in-drop-while pred (cdr lst))
+;;             (stream-cons h (in-drop-while pred (cdr lst)))))))
+
+;; There is another option, using a generator… but for now in-list does
+;; the job.
+(define (in-drop-while pred lst)
+  (in-list (drop-while pred lst)))
+
+
+;; We have to count squares such as sides of each square are
 ;; either in a line, either in a column.
 (define (part1 board)
   "Solves the part one."
@@ -75,15 +92,14 @@
     (let ([xs (dict-ref board y0)])
       (for*/sum ([x0 (in-list xs)]
                  ;; keep only columns where x > x0
-                 ;; column numbers are sorted
-                 ;; We replace filter with drop-while
-                 ;; because lists are sorted.
+                 ;; column numbers are sorted so
+                 ;; We replace filter with drop-while.
                  ;; [x (in-list (filter ((curry <) x0)
                  ;;                     xs))]
-                 ;; so we drop all columns where  x0 >= x
-                 [x (in-list (drop-while ((curry >=) x0)
-                                         xs))])
-        ;; the points (point x0 y0), (point x y0) are in the board.
+                 ;; so we drop all columns x where  x0 >= x
+                 [x (in-drop-while ((curry >=) x0)
+                                   xs)])
+        ;; the points (point x0 y0) and (point x y0) are in the board.
         (let ([y (+ y0 (- x x0))])
           (let ([line (dict-ref board y #f)])
             ;; we check if (point x0 y) and (point x y) are in the board.
@@ -93,7 +109,7 @@
                 1
                 0)))))))
 
-;; This time we search squares which sides are not in a line or
+;; This time we count squares which sides are not in a line or
 ;; a column.
 (define (part2 board)
   "Solves the part two."
@@ -105,27 +121,27 @@
         (for*/sum ([x0 (in-list (cdr yxs0))]
                    ;; keep only lines where y > y0:
                    ;; That is, drop all lines where y0 >= y
-                   [yxs (in-list (drop-while (compose1
-                                              ((curry >=) y0)
-                                              car)
-                                             yxss))]
-                   ;; on these lines keep only column where x > x0
+                   [yxs (in-drop-while (compose1
+                                        ((curry >=) y0)
+                                        car)
+                                       yxss)])
+                   ;; on these lines keep only columns where x > x0
                    ;; That is, drop all columns where x0 >= x
-                   [x  (in-list (drop-while ((curry >=) x0) (cdr yxs)))])
-          (let* ([y (car yxs)] ;; get the line number
-                 [p0 (point x0 y0)]
-                 [p (point x y)]
-                 ;; computes the orthogonal vector to (vec p p0) and
-                 ;; with the same magnitude.
-                 [v (perp (vec p p0))]
-                 ;; so (p0,p,p1,p2) shapes a square.
-                 [p1 (translate p0 v)]
-                 [p2 (translate p v)])
-             ;; p0 and p is in board, is it the case for p1 and p2?
-            (if (and (on-board? p1 board)
-                     (on-board? p2 board))
-                1
-                0)))))))
+          (for/sum ([x (in-drop-while ((curry >=) x0) (cdr yxs))])
+            (let* ([y (car yxs)] ;; get the line number
+                   [p0 (point x0 y0)]
+                   [p (point x y)]
+                   ;; computes the orthogonal vector to (vec p p0) and
+                   ;; with the same magnitude.
+                   [v (perp (vec p p0))]
+                   ;; so (p0,p,p1,p2) shapes a square.
+                   [p1 (translate p0 v)]
+                   [p2 (translate p v)])
+              ;; p0 and p are in board, is it the case for p1 and p2?
+              (if (and (on-board? p1 board)
+                       (on-board? p2 board))
+                  1
+                  0))))))))
 
 (define (display-solution part sol)
   "Displays `sol' for `part'."

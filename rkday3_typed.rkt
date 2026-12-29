@@ -235,4 +235,5 @@
     (display-solution "Part1" p1)
     (display-solution "Part2" (+ p1 (part2 board)))))
 
-(rkday3-main)
+(module* main #f
+    (rkday3-main))

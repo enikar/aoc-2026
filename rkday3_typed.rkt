@@ -82,7 +82,7 @@
 (struct point ((abs : Integer) (ord : Integer)) #:type-name Point)
 
 ;; Here, simple little procedures that are easy to write.
-(: on-board? (-> Point Board (U Boolean (Listof Integer))))
+(: on-board? (-> Point Board (U Boolean Line)))
 (define (on-board? p board)
   (let ([y (point-ord p)])
     (and (hash-has-key? board y)
@@ -198,7 +198,7 @@
 ;; An interesting idea: use drop-while instead of filter, since
 ;; the lists are sorted. But drop-while is not in racket/typed
 ;; it is in srfi/1. So we need to give a type before using it.
-;; Finally I wrote mine version of drop-while.
+;; Finally I wrote my own version of drop-while.
 (: part2 (-> Board Integer))
 (define (part2 board)
   (let ([yxss (board->list board)])

@@ -117,10 +117,9 @@
 (define (drop-while pred lst)
   (if (null? lst)
       '()
-      (let ([h (car lst)])
-        (if (pred h)
-            (drop-while pred (cdr lst))
-            (cons h (drop-while pred (cdr lst)))))))
+      (if (pred (car lst))
+          (drop-while pred (cdr lst))
+          lst)))
 
 ;; This is a shortcut to use in for iterator forms.
 ;; I need to do it directly without the procedure in-list.

@@ -6,18 +6,10 @@
 ;; > (require "rkday1.rkt")
 ;; > (rkday1-main)
 ;; etc…
+;; But to use it in the REPL, we just need to:
+;; > (enter! "rkday1.rkt")
+;; So I remove the (provide… )
 
-(provide
- read-datas
- build-assocs
- keys
- insert
- isort
- butlast
- solve
- product
- display-solution
- rkday1-main)
 
 ;; (define (read-datas filename)
 ;;   (letrec ([readlines
@@ -31,13 +23,18 @@
 
 ;; Better definition using a list comprehension and in-lines to read all
 ;; lines from the file.
+;; (define (read-datas filename)
+;;   "Returns of list of numbers read from `filename'."
+;;   (let ([readlines
+;;          (lambda(io)
+;;            (for/list ([line (in-lines io)])
+;;              (string->number line)))])
+;;     (call-with-input-file filename readlines)))
+
+;; We can ever make it shorter:
 (define (read-datas filename)
-  "Returns of list of numbers read from `filename'."
-  (let ([readlines
-         (lambda(io)
-           (for/list ([line (in-lines io)])
-             (string->number line)))])
-    (call-with-input-file filename readlines)))
+  (map string->number (file->lines filename)))
+
 
 ;; (define (build-assocs ints)
 ;;   (let ((build
@@ -118,4 +115,5 @@ are keys, and the values of each association is its frequency."
     (display-solution "Part1" (product tops))
     (display-solution "Part2" (product bots))))
 
-(rkday1-main)
+(module+ main
+  (rkday1-main))

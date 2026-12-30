@@ -3,7 +3,6 @@
 (require (only-in racket/hash hash-filter)
          (only-in srfi/1 drop-while))
 
-         ;;(only-in racket/generator yield in-generator))
 
 (define (read-board filename)
   "Reads and parses the board from the file."
@@ -20,7 +19,7 @@
              [y (in-naturals)])
              ;; Reads the `line' number `y'
              (let ([xs (for/list ([c (in-string line)]
-                                  [x  (in-range (string-length line))]
+                                  [x  (in-naturals)]
                                   ;; we only keep coordinate of
                                   ;; # character
                                    #:when (char=? c #\#))
@@ -32,10 +31,9 @@
 
 ;; We use a struct point as a point or a vector.
 ;; Point versus vector is just a question of point of view.
-
 (struct point (abs ord))
 
-(define (on-board? p board)
+(define (on-board? board p)
   "Is `p' in the `board'?"
   (let ([y (point-ord p)])
     (and (dict-has-key? board y)
@@ -70,18 +68,19 @@
 
 ;; A drop-while version that produces a stream.
 ;; It's really slower than (in-list (drop-while…))
+;; that needs srfi/41 for list->stream
+;; Else it's easy to define this procedure.
 ;; (define (in-drop-while pred lst)
 ;;   (if (null? lst)
 ;;       empty-stream
-;;       (let ([h (car lst)])
-;;         (if (pred h)
+;;         (if (pred (car ls))
 ;;             (in-drop-while pred (cdr lst))
-;;             (stream-cons h (in-drop-while pred (cdr lst)))))))
+;;             (list->stream lst))))
 
 ;; There is another option, using a generator… but for now in-list does
-;; the job.
-(define (in-drop-while pred lst)
-  (in-list (drop-while pred lst)))
+;; the job. But it is useless, list are sequence and can be use as stream.
+;; (define (in-drop-while pred lst)
+;;   (in-list (drop-while pred lst)))
 
 
 ;; We have to count squares such as sides of each square are
@@ -97,8 +96,8 @@
                  ;; [x (in-list (filter ((curry <) x0)
                  ;;                     xs))]
                  ;; so we drop all columns x where  x0 >= x
-                 [x (in-drop-while ((curry >=) x0)
-                                   xs)])
+                 [x (drop-while ((curry >=) x0)
+                                xs)])
         ;; the points (point x0 y0) and (point x y0) are in the board.
         (let ([y (+ y0 (- x x0))])
           (let ([line (dict-ref board y #f)])
@@ -113,7 +112,8 @@
 ;; a column.
 (define (part2 board)
   "Solves the part two."
-  (let ([yxss (hash->list board #t)])
+  (let ([yxss (hash->list board #t)]
+        [on-board? ((curry on-board?) board)])
     ;; each yxs0 is a list, the first element (car) is the line number,
     ;; the rest (cdr) are the column numbers of #\# in this line.
     (for/sum ([yxs0 (in-list yxss)])
@@ -121,13 +121,13 @@
         (for*/sum ([x0 (in-list (cdr yxs0))]
                    ;; keep only lines where y > y0:
                    ;; That is, drop all lines where y0 >= y
-                   [yxs (in-drop-while (compose1
-                                        ((curry >=) y0)
-                                        car)
-                                       yxss)])
+                   [yxs (drop-while (compose1
+                                     ((curry >=) y0)
+                                     car)
+                                    yxss)])
                    ;; on these lines keep only columns where x > x0
                    ;; That is, drop all columns where x0 >= x
-          (for/sum ([x (in-drop-while ((curry >=) x0) (cdr yxs))])
+          (for/sum ([x (drop-while ((curry >=) x0) (cdr yxs))])
             (let* ([y (car yxs)] ;; get the line number
                    [p0 (point x0 y0)]
                    [p (point x y)]
@@ -138,8 +138,8 @@
                    [p1 (translate p0 v)]
                    [p2 (translate p v)])
               ;; p0 and p are in board, is it the case for p1 and p2?
-              (if (and (on-board? p1 board)
-                       (on-board? p2 board))
+              (if (and (on-board? p1)
+                       (on-board? p2))
                   1
                   0))))))))
 

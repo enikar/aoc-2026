@@ -3,7 +3,6 @@
 (require (only-in racket/hash hash-filter)
          (only-in srfi/1 drop-while))
 
-
 (define (read-board filename)
   "Reads and parses the board from the file."
   (let ([make-board
@@ -65,22 +64,6 @@
        [xv (point-abs v)]
        [yv (point-ord v)])
    (point (+ xp xv) (+ yp yv))))
-
-;; A drop-while version that produces a stream.
-;; It's really slower than (in-list (drop-while…))
-;; that needs srfi/41 for list->stream
-;; Else it's easy to define this procedure.
-;; (define (in-drop-while pred lst)
-;;   (if (null? lst)
-;;       empty-stream
-;;         (if (pred (car ls))
-;;             (in-drop-while pred (cdr lst))
-;;             (list->stream lst))))
-
-;; There is another option, using a generator… but for now in-list does
-;; the job. But it is useless, list are sequence and can be use as stream.
-;; (define (in-drop-while pred lst)
-;;   (in-list (drop-while pred lst)))
 
 
 ;; We have to count squares such as sides of each square are

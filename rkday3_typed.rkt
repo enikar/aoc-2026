@@ -1,83 +1,35 @@
 #lang typed/racket ;;#:no-optimize
 
-;; I reduce the type of drop-while to the use I have in part1.
-;; But it is too restrictive, I can't use this in part2 to
-;; select lines.
-;; I wanted to use a (All (A)), I don't know the syntax in this case.
-;; I found it in the package plot. That's in construction, step by
-;; step :)
-;; But I give up with drop-while because the performance are
-;; really worst.
-;; It's better with my own definition of drop-while.
-;; (require/typed
-;;     srfi/1
-;;   [drop-while (All (A) (-> (-> A Boolean) (Listof A) (Listof A)))])
-
 (define-type Line (Listof Integer))
-(define-type Board (Immutable-HashTable Integer (Listof Integer)))
+(define-type Board (Immutable-HashTable Integer Line))
 (define-type BoardL (Listof Line))
 
-;; I split read-board, else racket produces too many complains about
-;; types that I don't know how to solve.
-(: read-board (-> String Board))
+;; hum… it's difficult to declare a general type for hash-filter.
+;; Hopefully, I don't need this procedure with a different type.
+(require/typed
+    racket/hash
+  [hash-filter (Board (-> Integer Line Boolean) -> Board)])
+
+;; Finaly I got a success! To be general, I filter out
+;; line with no # characters, even it is useless since
+;; there is no such lines in input data.
+(: read-board (-> Path-String Board))
 (define (read-board filename)
-  (call-with-input-file filename build-board))
+  (let ([build-board : (-> Input-Port Board)
+                      (lambda(in)
+                        (for/hasheq : Board
+                                    ([line (in-lines in)]
+                                     [y (in-naturals)])
+                          (let ([xs : Line
+                                    (for/list ([c (in-string line)]
+                                               [x (in-naturals)]
+                                               #:when (char=? c #\#))
+                                      x)])
+                          (values y xs))))])
 
-;; For now, I write little functions, so it's easy
-;; to declare their types.
-(: build-line (-> String (Listof Integer)))
-(define (build-line line)
-  (for/list ([c (in-string line)]
-             [x (in-naturals)]
-             #:when (char=? c #\#))
-    x))
+    (hash-filter (call-with-input-file filename build-board)
+                 (lambda(_ ls) (pair? ls)))))
 
-;; Is there a function to read all lines from a port?
-;; Yes, it's called file->lines but it takes a filepath
-;; not a port, and as I use call-with-input-file…
-;; Better, there is port->lines!
-;; I just wrote it.
-;; (: lines (-> Input-Port (Listof String)))
-;; (define (lines in)
-;;   (for/list ([line (in-lines in)])
-;;     line))
-
-;; Here I whished to use map and a range… but the type
-;; system doesn't infer many things. Fortunately, I managed
-;; to use a simple for/list.
-(: numbered (All (A) (-> (Listof A) (Listof (Pairof Integer A)))))
-(define (numbered ls)
-  (for/list ([al (in-list ls)]
-             [n (in-naturals)])
-    (cons n al)))
-
-
-;; I didn't achieve to write build as a local function
-;; in build-board as I used to.
-(: build (-> Line Board Board))
-(define (build  ln h)
-  (let ([y (car ln)]
-        [xs (cdr ln)])
-    (if (null? xs)
-        h
-        (hash-set h (car ln) (cdr ln)))))
-
-;; As I didn't achieve to use for/hasheq, then I fall back
-;; to use foldl (for/fold was not a success either).
-;; In addition, in typed/racket for/hasheq produces a mutable
-;; HashTable (this is not what said the doc…).
-;; And hash-filter doesn't exist in type/racket.
-;; Maybe I need to learn how to require/typed.
-(: build-board (-> Input-Port Board))
-(define (build-board in)
-  (let ([ls (map build-line (port->lines in))])
-    ;; I had to define the initial accumulator
-    ;; seperatly, because I don't know how
-    ;; to declare its type in the fold call.
-    ;; Maybe, I had to use (ann (make-immutable-hasheq) Board)
-    ;; It works!
-    ;; [h : Board (make-immutable-hasheq)])
-    (foldl build (ann (make-immutable-hasheq) Board) (numbered ls))))
 
 (struct point ((abs : Integer) (ord : Integer)) #:type-name Point)
 
@@ -120,13 +72,6 @@
       (if (pred (car lst))
           (drop-while pred (cdr lst))
           lst)))
-
-;; This is a shortcut to use in for iterator forms.
-;; I need to do it directly without the procedure in-list.
-;; Like drop-while but produces a sequence. But it is useless.
-;; (: in-drop-while (All (A) (-> (-> A Boolean) (Listof A) (Sequenceof A))))
-;; (define (in-drop-while pred lst)
-;;   (in-list (drop-while pred lst)))
 
 ;; I achieved to write part1 in one procedure!
 ;; Thanks to ann and define-type
@@ -180,7 +125,6 @@
             (cons elt ls)
             (cons h (insert elt (cdr ls)))))))
 
-
 ;; That doesn't yield the right answer although the "same" method
 ;; works with untyped racket! I don't understand why.
 ;; Especially, I compared the data of two programs after
@@ -190,7 +134,9 @@
 ;; the lists are sorted. But drop-while is not in racket/typed
 ;; it is in srfi/1. So we need to give a type before using it.
 ;; Finally I wrote my own version of drop-while.
-;; Try to rewrite part2 using foldl procedure.
+;; Try to rewrite part2 using foldl procedure: it was too horrific
+;; and the result is the same, wrong answer with typed/racket and
+;; good answer with untyped racket.
 (: part2 (-> Board Integer))
 (define (part2 board)
   (let ([yxss (board->list board)]
@@ -230,5 +176,5 @@
     (display-solution "Part1" p1)
     (display-solution "Part2" (+ p1 (part2 board)))))
 
-(module* main #f
+(module+ main
     (rkday3-main))

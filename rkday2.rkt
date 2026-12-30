@@ -1,14 +1,5 @@
 #lang racket
 
-(provide motif
-         read-datas
-         roll-motif
-         part1
-         build-prog
-         next-instruction
-         part2
-         display-solution
-         rkday2-main)
 
 (define motif "roygbv")
 
@@ -18,7 +9,8 @@
 
 (define (roll-motif pattern idx)
   "Rolls the pattern to make it repetitive."
-  (append (drop pattern idx) (take pattern idx)))
+  (let-values ([(beg end) (split-at pattern idx)])
+    (append end beg)))
 
 ;; Maybe rewrite part1 using a generator and for/sum instead of for/fold.
 ;; Finally, for/fold is better.
@@ -92,4 +84,5 @@
     (display-solution "Part1" (part1 prog))
     (display-solution "Part2" (part2 prog))))
 
-(rkday2-main)
+(module+ main
+  (rkday2-main))

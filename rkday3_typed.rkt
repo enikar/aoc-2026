@@ -82,8 +82,8 @@
 (struct point ((abs : Integer) (ord : Integer)) #:type-name Point)
 
 ;; Here, simple little procedures that are easy to write.
-(: on-board? (-> Point Board (U Boolean Line)))
-(define (on-board? p board)
+(: on-board? (-> Board Point (U Boolean Line)))
+(define (on-board? board p)
   (let ([y (point-ord p)])
     (and (hash-has-key? board y)
          (memq (point-abs p) (hash-ref board y)))))
@@ -123,18 +123,10 @@
 
 ;; This is a shortcut to use in for iterator forms.
 ;; I need to do it directly without the procedure in-list.
-;; Like drop-while but produces a sequence.
-(: in-drop-while (All (A) (-> (-> A Boolean) (Listof A) (Sequenceof A))))
-(define (in-drop-while pred lst)
-  (in-list (drop-while pred lst)))
-
+;; Like drop-while but produces a sequence. But it is useless.
+;; (: in-drop-while (All (A) (-> (-> A Boolean) (Listof A) (Sequenceof A))))
 ;; (define (in-drop-while pred lst)
-;;   (if (null? lst)
-;;       empty-stream
-;;       (let ([h (car lst)])
-;;         (if (pred h)
-;;             (in-drop-while pred (cdr lst))
-;;             (stream-cons h (in-drop-while pred (cdr lst)))))))
+;;   (in-list (drop-while pred lst)))
 
 ;; I achieved to write part1 in one procedure!
 ;; Thanks to ann and define-type
@@ -144,8 +136,8 @@
     (let ([xs (hash-ref board y0)])
       (for*/sum : Integer
                 ([x0 (in-list xs)]
-                 [x (in-drop-while ((curry (ann >= Cmp)) x0)
-                                   xs)])
+                 [x (drop-while ((curry (ann >= Cmp)) x0)
+                                xs)])
         (let* ([y (+ y0 (- x x0))]
                [line (hash-ref board y #f)])
           (if (and line
@@ -198,29 +190,32 @@
 ;; the lists are sorted. But drop-while is not in racket/typed
 ;; it is in srfi/1. So we need to give a type before using it.
 ;; Finally I wrote my own version of drop-while.
+;; Try to rewrite part2 using foldl procedure.
 (: part2 (-> Board Integer))
 (define (part2 board)
-  (let ([yxss (board->list board)])
+  (let ([yxss (board->list board)]
+        [on-board? : (-> Point (U Boolean Line))
+                    ((curry on-board?) board)])
     (for/sum ([yxs0 (in-list yxss)])
       (let ([y0 : Integer (car yxs0)])
         (for*/sum  : Integer
                    ([x0 : Integer (in-list (cdr yxs0))]
-                    [yxs : Line (in-drop-while (compose1
-                                                ((curry (ann >= Cmp)) y0)
-                                                (ann car (-> Line Integer)))
-                                               yxss)])
+                    [yxs : Line (drop-while (compose1
+                                             ((curry (ann >= Cmp)) y0)
+                                             (ann car (-> Line Integer)))
+                                            yxss)])
           (for/sum : Integer
                    ([x : Integer
-                       (in-drop-while ((curry (ann >= Cmp)) x0)
-                                      (cdr yxs))])
+                       (drop-while ((curry (ann >= Cmp)) x0)
+                                   (cdr yxs))])
             (let* ([y : Integer (car yxs)]
                    [p0 (point x0 y0)]
                    [p (point x y)]
                    [v (perp (vec p p0))]
                    [p1 (translate p0 v)]
                    [p2 (translate p v)])
-              (if (and (on-board? p1 board)
-                       (on-board? p2 board))
+              (if (and (on-board? p1)
+                       (on-board? p2))
                   1
                   0))))))))
 

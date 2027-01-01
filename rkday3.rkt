@@ -101,30 +101,30 @@
     ;; the rest (cdr) are the column numbers of #\# in this line.
     (for/sum ([yxs0 (in-list yxss)])
       (let ([y0 (car yxs0)])
-        (for*/sum ([x0 (in-list (cdr yxs0))]
-                   ;; keep only lines where y > y0:
-                   ;; That is, drop all lines where y0 >= y
-                   [yxs (drop-while (compose1
+        (for/sum ([x0 (in-list (cdr yxs0))])
+          (let ([p0 (point x0 y0)])
+            ;; keep only lines where y > y0:
+            ;; That is, drop all lines where y0 >= y
+            (for*/sum ([yxs (drop-while (compose1
                                      ((curry >=) y0)
                                      car)
-                                    yxss)])
-                   ;; on these lines keep only columns where x > x0
-                   ;; That is, drop all columns where x0 >= x
-          (for/sum ([x (drop-while ((curry >=) x0) (cdr yxs))])
-            (let* ([y (car yxs)] ;; get the line number
-                   [p0 (point x0 y0)]
-                   [p (point x y)]
-                   ;; computes the orthogonal vector to (vec p p0) and
-                   ;; with the same magnitude.
-                   [v (perp (vec p p0))]
-                   ;; so (p0,p,p1,p2) shapes a square.
-                   [p1 (translate p0 v)]
-                   [p2 (translate p v)])
-              ;; p0 and p are in board, is it the case for p1 and p2?
-              (if (and (on-board? p1)
-                       (on-board? p2))
-                  1
-                  0))))))))
+                                    yxss)]
+                       ;; on these lines keep only columns where x > x0
+                       ;; That is, drop all columns where x0 >= x
+                       [x (drop-while ((curry >=) x0) (cdr yxs))])
+                (let* ([y (car yxs)] ;; get the line number
+                       [p (point x y)]
+                       ;; computes the orthogonal vector to (vec p p0) and
+                       ;; with the same magnitude.
+                       [v (perp (vec p p0))]
+                       ;; so (p0,p,p1,p2) shapes a square.
+                       [p1 (translate p0 v)]
+                       [p2 (translate p v)])
+                  ;; p0 and p are in board, is it the case for p1 and p2?
+                  (if (and (on-board? p1)
+                           (on-board? p2))
+                    1
+                  0)))))))))
 
 (define (display-solution part sol)
   "Displays `sol' for `part'."

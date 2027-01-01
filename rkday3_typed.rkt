@@ -5,7 +5,7 @@
 (define-type BoardL (Listof Line))
 
 ;; hum… it's difficult to declare a general type for hash-filter.
-;; Hopefully, I don't need this procedure with a different type.
+;; Fortunately, I don't need this procedure with a different type.
 (require/typed
     racket/hash
   [hash-filter (Board (-> Integer Line Boolean) -> Board)])
@@ -144,18 +144,18 @@
                     ((curry on-board?) board)])
     (for/sum ([yxs0 (in-list yxss)])
       (let ([y0 : Integer (car yxs0)])
-        (for*/sum  : Integer
-                   ([x0 : Integer (in-list (cdr yxs0))]
-                    [yxs : Line (drop-while (compose1
-                                             ((curry (ann >= Cmp)) y0)
-                                             (ann car (-> Line Integer)))
-                                            yxss)])
-          (for/sum : Integer
-                   ([x : Integer
-                       (drop-while ((curry (ann >= Cmp)) x0)
-                                   (cdr yxs))])
+        (for/sum  : Integer
+                   ([x0 : Integer (in-list (cdr yxs0))])
+          (let ([p0 (point x0 y0)])
+            (for*/sum : Integer
+                      ([yxs : Line (drop-while (compose1
+                                               ((curry (ann >= Cmp)) y0)
+                                               (ann car (-> Line Integer)))
+                                              yxss)]
+                       [x : Integer
+                          (drop-while ((curry (ann >= Cmp)) x0)
+                                      (cdr yxs))])
             (let* ([y : Integer (car yxs)]
-                   [p0 (point x0 y0)]
                    [p (point x y)]
                    [v (perp (vec p p0))]
                    [p1 (translate p0 v)]
@@ -163,7 +163,7 @@
               (if (and (on-board? p1)
                        (on-board? p2))
                   1
-                  0))))))))
+                  0)))))))))
 
 (: display-solution (-> String Integer Void))
 (define (display-solution part sol)

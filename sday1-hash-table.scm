@@ -61,5 +61,5 @@ sorted by cdr of each assoc."
 
 (define (main arguments)
   (let ((sorted (by-frequency (read-datas "day1.txt"))))
-    (display-solution "Part1" (product (take (reverse sorted) 3)))
+    (display-solution "Part1" (product (take-right sorted 3)))
     (display-solution "Part2" (product (take sorted 3)))))

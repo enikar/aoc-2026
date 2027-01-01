@@ -17,7 +17,7 @@ def read_board(filename : String) : Board
   h
 end
 
-# Counts squares which sides are are in a line or a column.
+# Counts squares which sides are in a line or a column.
 # Well, three nested reduce is not very nice.
 def part1(board : Board) : Int32
   board.reduce(0) do |acc, (y0, xs)|

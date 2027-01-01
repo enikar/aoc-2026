@@ -1,3 +1,4 @@
+;; AoC 2026 Day 1
 #lang racket
 ;; provide allows to use procedures in the REPL, though it's not the main
 ;; usage.

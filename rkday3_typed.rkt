@@ -1,3 +1,4 @@
+;; AoC 2026 Day 3
 #lang typed/racket ;;#:no-optimize
 
 (define-type Line (Listof Integer))

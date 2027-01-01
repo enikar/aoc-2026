@@ -1,3 +1,4 @@
+;; AoC 2026 Day 3
 #lang racket
 
 (require (only-in racket/hash hash-filter)

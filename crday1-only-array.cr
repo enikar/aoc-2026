@@ -53,7 +53,7 @@ end
 
 # Contructs the Tuple of solution to part1 and part2.
 def solve(assocs : Assocs) : Tuple(Int64, Int64)
-  # Creates a new array with the assocs first 3 element sorted by frequency
+  # Creates a new array with the first 3 elements sorted by frequency
   start = assocs[0..2].reduce(Assocs.new) do |acc, pair|
     insert acc, pair
   end

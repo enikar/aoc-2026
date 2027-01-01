@@ -1,15 +1,19 @@
+;; AoC 2026 Day 1
 #lang racket
 ;; to easily play defined procedures in racket REPL.
 ;; With emacs, there is no issue with that, we just use
 ;; M-x racket-run-and-switch-to-repl
 ;; But when use from the cli (racket -i) this is the way to follow.
-(provide
-  read-datas
-  build-assocs
-  keys
-  product
-  display-solution
-  rkday1-hash-table-main)
+;; (provide
+;;   read-datas
+;;   build-assocs
+;;   keys
+;;   product
+;;   display-solution
+;;   rkday1-hash-table-main)
+;; This is not needed, we have to just:
+;; > (enter! "rkday1-hash-table.rkt")
+;; in the repl.
 
 ;; (define (read-datas filename)
 ;;   (letrec ([readlines

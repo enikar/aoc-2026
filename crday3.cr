@@ -1,5 +1,34 @@
 # AoC 2026 day3
 
+class Hash
+  # Maybe it's possible to make it simpler.
+  # We adapt the code of Hash#reject(& : K, V ->) : Hash(K,V)
+  # Returns a new hash.
+  # Drops all elements from a hash while the block returns
+  # true. The block argument is the key of an element.
+  def drop_while(& : K ->) : Hash(K, V)
+    h = {} of K => V
+    h.compare_by_identity if compare_by_identity?
+    drop = true
+    each_with_object(h) do |(k, v), acc|
+      drop = yield(k) if drop
+      acc[k] = v unless drop
+    end
+  end
+end
+
+class Array
+  def drop_while(& : T ->) : Array(T)
+    arr = [] of T
+    drop = true
+    each do |e|
+      drop = yield(e) if drop
+      arr << e unless drop
+    end
+    arr
+  end
+end
+
 alias Board = Hash(Int32, Array(Int32))
 
 # Reads the board from filename.
@@ -22,7 +51,7 @@ end
 def part1(board : Board) : Int32
   board.reduce(0) do |acc, (y0, xs)|
     acc + xs.reduce(0) do |acc, x0|
-      acc + xs.select { |x| x > x0 }.reduce(0) do |acc, x|
+      acc + xs.drop_while { |x| x <= x0 }.reduce(0) do |acc, x|
         y = y0 + (x - x0)
         if board.has_key?(y)
           line = board[y]
@@ -84,7 +113,6 @@ class Vector
 end
 
 # Counts squares which sides are not in a line or in a column.
-# Maybe, write a drop_while in Array and Hash class.
 # it works fine slower than haskell code… the code is not really the
 # same, in haskell I use list monad, not foldl.
 # this time I used four nested reduce :-)
@@ -92,8 +120,8 @@ def part2(board : Board) : Int32
   board.reduce(0) do |acc, (y0, xs0)|
     acc + xs0.reduce(0) do |acc, x0|
       p0 = Vector.new(x0, y0)
-      acc + board.select { |y| y > y0 }.reduce(0) do |acc, (y, line)|
-        acc + line.select { |x| x > x0 }.reduce(0) do |acc, x|
+      acc + board.drop_while { |y| y <= y0 }.reduce(0) do |acc, (y, line)|
+        acc + line.drop_while { |x| x <= x0 }.reduce(0) do |acc, x|
           p = Vector.new(x, y)
           v = p0.vec(p).perp
           p1 = p0.translate(v)

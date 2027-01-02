@@ -5,7 +5,7 @@
          (only-in srfi/1 drop-while))
 
 (define (read-board filename)
-  "Reads and parses the board from the file."
+  "Reads and parses the board from filename."
   (let ([make-board
          (lambda(io)
            (for/hasheq
@@ -43,12 +43,14 @@
 ;; This is the case for (point x y) and (point (- y) x)
 ;; The scalar product is (+ (* x (- y) (* y x)) which is equal to zero.
 (define (perp v)
-  "Computes the vector perpendicular to `v', counter clock wise."
+  "Computes the vector perpendicular to `v', with the same magnitude
+and counter clock wise."
   (let ([x (point-abs v)]
         [y (point-ord v)])
     (point (- y) x)))
 
 ;; vec is just a subtraction of coordinates.
+;; p1 and p2 are points.
 (define (vec p1 p2)
   "Computes the vector from `p1' to `p2'."
   (let ([x1 (point-abs p1)]
@@ -57,7 +59,7 @@
         [y2 (point-ord p2)])
     (point (- x2 x1) (- y2 y1))))
 
-;; translate is just and addition of coordinates.
+;; translate is just an addition of coordinates.
 (define (translate p v)
   "Translates the point `p' by the vector `v'."
  (let ([xp (point-abs p)]
@@ -67,10 +69,9 @@
    (point (+ xp xv) (+ yp yv))))
 
 
-;; We have to count squares such as sides of each square are
-;; either in a line, either in a column.
 (define (part1 board)
-  "Solves the part one."
+  "Counts the squares such as sides of each square are either
+in a line, either in a column."
   (for/sum ([y0 (in-list (hash-keys board #t))])
     (let ([xs (dict-ref board y0)])
       (for*/sum ([x0 (in-list xs)]
@@ -92,40 +93,39 @@
                 1
                 0)))))))
 
-;; This time we count squares which sides are not in a line or
-;; a column.
 (define (part2 board)
-  "Solves the part two."
+  "Counts the squares which sides are not in a line or a column."
+  ;; yxss is a list of list, each list is line, the car is the line number,
+  ;; the cdr is the column numbers of # characters.
   (let ([yxss (hash->list board #t)]
         [on-board? ((curry on-board?) board)])
     ;; each yxs0 is a list, the first element (car) is the line number,
     ;; the rest (cdr) are the column numbers of #\# in this line.
     (for/sum ([yxs0 (in-list yxss)])
-      (let ([y0 (car yxs0)])
+      (let ([y0 (car yxs0)]) ; y0 is a line number
         (for/sum ([x0 (in-list (cdr yxs0))])
           (let ([p0 (point x0 y0)])
-            ;; keep only lines where y > y0:
-            ;; That is, drop all lines where y0 >= y
-            (for*/sum ([yxs (drop-while (compose1
-                                     ((curry >=) y0)
-                                     car)
-                                    yxss)]
-                       ;; on these lines keep only columns where x > x0
-                       ;; That is, drop all columns where x0 >= x
+            ;; Now we  have a first point in the board, we select all
+            ;; others (point x y) such as x > x0 and y > y0 that are in the
+            ;; board.
+            (for*/sum ([yxs (drop-while (compose1 ((curry >=) y0)
+                                                  car)
+                                        yxss)]
                        [x (drop-while ((curry >=) x0) (cdr yxs))])
                 (let* ([y (car yxs)] ;; get the line number
                        [p (point x y)]
-                       ;; computes the orthogonal vector to (vec p p0) and
+                       ;; make a vector v orthogonal to the vector (vec p0 p)
                        ;; with the same magnitude.
-                       [v (perp (vec p p0))]
-                       ;; so (p0,p,p1,p2) shapes a square.
+                       [v (perp (vec p0 p))]
+                       ;; Create two points by translation
                        [p1 (translate p0 v)]
                        [p2 (translate p v)])
-                  ;; p0 and p are in board, is it the case for p1 and p2?
+                  ;; then (p0, p, p1, p2) shapes a square.
+                  ;; p0 and p are in the board, is it the case for p1 and p2?
                   (if (and (on-board? p1)
                            (on-board? p2))
-                    1
-                  0)))))))))
+                      1
+                      0)))))))))
 
 (define (display-solution part sol)
   "Displays `sol' for `part'."

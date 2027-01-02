@@ -16,6 +16,7 @@
 ;; there is no such lines in input data.
 (: read-board (-> Path-String Board))
 (define (read-board filename)
+  "Reads and parses the board from filename."
   (let ([build-board : (-> Input-Port Board)
                       (lambda(in)
                         (for/hasheq : Board
@@ -37,16 +38,20 @@
 ;; Here, simple little procedures that are easy to write.
 (: on-board? (-> Board Point (U Boolean Line)))
 (define (on-board? board p)
+  "Is `p' in the `board'?"
   (let ([y (point-ord p)])
     (and (hash-has-key? board y)
          (memq (point-abs p) (hash-ref board y)))))
 
 (: perp (-> Point Point))
 (define (perp p)
+  "Computes the vector perpendicular to `v', with the same magnitude
+and counter clock wise."
   (point (- (point-ord p)) (point-abs p)))
 
 (: vec (-> Point Point Point))
 (define (vec p1 p2)
+  "Computes the vector from `p1' to `p2'."
   (point (- (point-abs p2)
             (point-abs p1))
          (- (point-ord p2)
@@ -54,6 +59,7 @@
 
 (: translate (-> Point Point Point))
 (define (translate p v)
+  "Translates the point `p' by the vector `v'."
   (point (+ (point-abs p)
             (point-ord v))
          (+ (point-ord p)
@@ -78,27 +84,30 @@
 ;; Thanks to ann and define-type
 (: part1 (-> Board Integer))
 (define (part1 board)
+  "Counts the squares such as sides of each square are either
+in a line, either in a column."
+  ;; We sum for each line in the board.
   (for/sum ([y0 (in-list (hash-keys board))])
     (let ([xs (hash-ref board y0)])
       (for*/sum : Integer
+                ;; for each # character on the current line
                 ([x0 (in-list xs)]
+                 ;; we keep only columns where x > x0
+                 ;; the list of columns is sorted, we can use drop-while
+                 ;; instead of filter.
                  [x (drop-while ((curry (ann >= Cmp)) x0)
                                 xs)])
+        ;; Then (point x0 y0) and (point x y0) are in the board.
+        ;; We don't use the struct point and on-board? here for efficiency.
         (let* ([y (+ y0 (- x x0))]
                [line (hash-ref board y #f)])
+          ;; we check if (point x0 y) and (point x y) are in the board.
           (if (and line
                    (memq x0 line)
                    (memq x line))
               1
               0))))))
 
-;; compare is for use in repl only.
-;; I tried to use it in part2, but the type system didn't
-;; approve it.
-(: compare (-> Integer (-> Line Boolean)))
-(define (compare y0)
-  (compose1 ((curry (ann < Cmp)) y0)
-            (ann car (-> Line Integer))))
 
 ;; I suspected the unordered result of hash-list implies
 ;; the wrong result in part2, so I sort it by key (line number).
@@ -117,6 +126,8 @@
 ;; To use with foldl to sort by insertion.
 (: insert (-> Line BoardL BoardL))
 (define (insert elt ls)
+  "Inserts elt in the list ls sorted by the cdr of each element.
+elt is a cons the line number and a list of column numbers."
   (if (null? ls)
       (cons elt '())
       (let* ([y : Integer (car elt)]
@@ -125,6 +136,14 @@
         (if (y . (ann < Cmp) . y1)
             (cons elt ls)
             (cons h (insert elt (cdr ls)))))))
+
+;; Compare is for lighten part2
+;; Compare returns a function, to use with drop-while to keep only
+;; lines where y > y0
+(: compare (-> Integer (-> Line Boolean)))
+(define (compare y0)
+  (compose1 ((curry (ann >= Cmp)) y0)
+            (ann car (-> Line Integer))))
 
 ;; That doesn't yield the right answer although the "same" method
 ;; works with untyped racket! I don't understand why.
@@ -140,27 +159,37 @@
 ;; good answer with untyped racket.
 (: part2 (-> Board Integer))
 (define (part2 board)
+  "Counts the squares which sides are not in a line or a column."
+  ;; yxss is a list of list, each list is line, the car is the line number,
+  ;; the cdr is the column numbers of # characters.
   (let ([yxss (board->list board)]
         [on-board? : (-> Point (U Boolean Line))
                     ((curry on-board?) board)])
     (for/sum ([yxs0 (in-list yxss)])
-      (let ([y0 : Integer (car yxs0)])
+      (let ([y0 : Integer (car yxs0)]) ; y0 is a line number
         (for/sum  : Integer
+                  ;; x0 is a column number of a # character in
+                  ;; the line number y0
                    ([x0 : Integer (in-list (cdr yxs0))])
           (let ([p0 (point x0 y0)])
+            ;; Now we  have a first point in the board, we select all
+            ;; others (point x y) such as x > x0 and y > y0 that are in the
+            ;; board.
             (for*/sum : Integer
-                      ([yxs : Line (drop-while (compose1
-                                               ((curry (ann >= Cmp)) y0)
-                                               (ann car (-> Line Integer)))
-                                              yxss)]
+                      ([yxs : Line (drop-while (compare y0) yxss)]
                        [x : Integer
                           (drop-while ((curry (ann >= Cmp)) x0)
                                       (cdr yxs))])
             (let* ([y : Integer (car yxs)]
                    [p (point x y)]
-                   [v (perp (vec p p0))]
+                   ;; make a vector v orthogonal to the vector (vec p0 p)
+                   ;; with the same magnitude.
+                   [v (perp (vec p0 p))]
+                   ;; Creates two points by translation
                    [p1 (translate p0 v)]
                    [p2 (translate p v)])
+              ;; then (p0, p, p1, p2) shapes a square.
+              ;; p0 and p are in the board, is it the case for p1 and p2?
               (if (and (on-board? p1)
                        (on-board? p2))
                   1

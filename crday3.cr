@@ -75,13 +75,18 @@ class Vector
   end
 
   def to_s(io : IO)
-    io << "Vector<x=#{@x} y=#{@y}>"
+    io << "Vector<x="
+    io << @x
+    io << "y="
+    io << @y
+    io << ">"
   end
 end
 
 # Counts squares which sides are not in a line or in a column.
 # Maybe, write a drop_while in Array and Hash class.
-# it works fine slower than haskell code… the code is the same.
+# it works fine slower than haskell code… the code is not really the
+# same, in haskell I use list monad, not foldl.
 # this time I used four nested reduce :-)
 def part2(board : Board) : Int32
   board.reduce(0) do |acc, (y0, xs0)|
